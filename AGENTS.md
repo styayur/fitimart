@@ -45,7 +45,6 @@ npm run build
 
 Authoritative CI entrypoints:
 - `.github/workflows/ci.yml` — Fitimart CI
-- `.github/workflows/codeforge-regression.yml` — CodeForge regression
 - `.github/workflows/deploy-pages.yml` — Deploy Fitimart to GitHub Pages
 - `.github/workflows/live-feeds.yml` — Live feed and translation acceptance
 - `.github/workflows/portfolio-gate.yml` — Portfolio Evidence Gate
@@ -60,3 +59,7 @@ Platform-specific, real-device, signing, paid-provider and Windows-native tests 
 - Use the portfolio evidence gate for PR risk classification and exact-head verification.
 
 <!-- portfolio-governance:stable-rules:end -->
+
+## Retired CodeForge integration
+
+CodeForge integration is retired across active repositories. Do not add CodeForge PR, main-branch or release checks, required statuses, or automation dependencies. Preserve native CI, tests, security checks, branch protection and release verification. Historical evidence and the CodeForge Engine product remain available.

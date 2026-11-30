@@ -2,7 +2,7 @@ name: Post-merge dispatch
 
 on:
   workflow_run:
-    workflows: ["Fitimart CI", "CodeForge regression"]
+    workflows: ["Fitimart CI"]
     types: [completed]
 
 permissions:
