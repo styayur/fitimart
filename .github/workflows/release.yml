@@ -5,18 +5,30 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  release:
+  build:
+    permissions:
+      contents: read
+    outputs:
+      source-sha: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (was v7)
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+          persist-credentials: false
+      - name: Verify tagged source is on main
+        id: source
+        run: |
+          set -euo pipefail
+          source_sha=$(git rev-parse HEAD)
+          test "$source_sha" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          git merge-base --is-ancestor "$source_sha" refs/remotes/origin/main
+          printf 'sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 (was v7)
         with:
           node-version: 24
           cache: npm
@@ -36,12 +48,42 @@ jobs:
           tar -C out -czf "release/${archive}" .
           cd release
           sha256sum "${archive}" > "${archive}.sha256"
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+
+      - name: Upload verified release inputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Fitimart ${{ github.ref_name }}
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          files: |
-            release/*.tar.gz
-            release/*.sha256
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download same-run release inputs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release
+      - name: Verify tag and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.build.outputs.source-sha }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$SOURCE_SHA"
+          cd release
+          sha256sum --check --strict "fitimart-${GITHUB_REF_NAME}-pages.tar.gz.sha256"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+          archive="fitimart-${GITHUB_REF_NAME}-pages.tar.gz"
+          gh release create "$GITHUB_REF_NAME" "release/$archive" "release/$archive.sha256" \
+            --verify-tag --generate-notes --title "Fitimart $GITHUB_REF_NAME" "${args[@]}"
