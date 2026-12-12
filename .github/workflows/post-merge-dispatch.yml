@@ -84,6 +84,8 @@ jobs:
               listing = json.loads(gh(["api", f"repos/{repo}/contents/.github/workflows?ref={sha}"]))
               for entry in listing:
                   path = entry.get("path") or ""
+                  if path != ".github/workflows/deploy-pages.yml":
+                      continue
                   if not path.endswith((".yml", ".yaml")) or path.endswith("post-merge-dispatch.yml"):
                       continue
                   encoded = urllib.parse.quote(path)
@@ -101,7 +103,8 @@ jobs:
                   if tip != sha:
                       print(json.dumps({"workflow": filename, "result": "default_branch_moved", "tip": tip, "sha": sha}))
                       continue
-                  gh(["workflow", "run", filename, "--repo", repo, "--ref", default_branch])
+                  gh(["workflow", "run", filename, "--repo", repo, "--ref", default_branch,
+                      "--raw-field", f"expected_sha={sha}"])
                   dispatched.append({"workflow": filename, "ref": default_branch, "sha": sha})
           print(json.dumps({"dispatched": dispatched}))
           PY
