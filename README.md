@@ -1,25 +1,12 @@
 # Fitimart
 
-**A static-first, RSS-powered content marketplace with a configurable virtual economy.**
+Turn articles from public feeds into a virtual storefront. Try checkout, inspect a receipt and experiment with pricing in your browser.
 
 [简体中文](README.zh-CN.md) · [Live demo](https://styayur.github.io/fitimart/) · [Roadmap](https://github.com/styayur/fitimart/issues/25) · [Documentation](docs/ARCHITECTURE.md)
 
 **Fitimart is simulation-only.** It does not process real money, sell real provider access, create cryptocurrency, or grant ownership rights. Public feeds, CORS proxies, and machine translation are third-party best-effort services with their own availability, limits, and privacy policies.
 
-![Fitimart live RSS subscription acceptance](docs/evidence/live-feeds.png)
-
-## What changed in v0.2.0-alpha.1
-
-- Rename and identity migration from Mini Market to **Fitimart**.
-- RSS 2.0, Atom, and JSON Feed subscriptions with stable deduplication.
-- Client-side direct fetch plus configurable public CORS proxy fallbacks and IndexedDB cache recovery.
-- Feed-item product origin metadata and a dedicated subscription manager.
-- Exact BigInt-backed six-decimal monetary accounting with serialized string amounts.
-- Configurable initial credit, ISO 4217/custom display units, precision, and currency pattern.
-- Browser-language detection, explicit language override, English/Simplified Chinese UI, and optional MyMemory translation.
-- Gold-coin purchase celebration, animated balance, receipt, collection update, and duplicate-settlement guard.
-- Versioned storage migration from `mini-market-demo-v1`, user-data export/import, and recoverable migration backups.
-- Static GitHub Pages subpath verification and scheduled live-service acceptance.
+![Subscription manager showing live RSS feeds](docs/evidence/live-feeds.png)
 
 ## Try it
 
@@ -83,26 +70,6 @@ The Pages workflow deploys on a push to `main`. Production URL: <https://styayur
 
 ## Architecture
 
-```text
-app/                         static routes, feed manager, imported product route
-components/                  UI and the client marketplace provider
-data/                        curated catalogue and future concepts
-lib/
-  money.ts                   exact fixed-point arithmetic and formatting
-  commerce.ts                pure settlement calculation
-  storage.ts                 schema v2, legacy migration, export/import
-  catalog-service.ts         curated + RSS + retained-item catalogue view
-  feed/
-    parser.ts                RSS 2.0, Atom, JSON Feed validation + parsing
-    proxy-service.ts         direct → proxy adapters → cache recovery
-    feed-cache.ts            IndexedDB raw-response cache
-    feed-service.ts          refresh policy, dedupe, status, backoff
-  translation/               replaceable providers and translation cache
-  services/                  wallet, order, collection, and storage services
-types/                       typed marketplace, feed, and economy models
-tests/                       deterministic fixtures and browser acceptance
-```
-
 Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [proxy/provider notes](docs/PROXY-PROVIDERS.md), [translation notes](docs/TRANSLATION.md), [currency specification](docs/ECONOMY.md), and [migration report](docs/MIGRATION.md).
 
 ## Data, privacy, and migration
@@ -132,5 +99,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Report ex
 ## License
 
 [Mozilla Public License 2.0](LICENSE). Third-party names and feed content remain subject to their owners' rights and terms.
-
-The GitHub Pages deploy also runs after a token-created merge through the post-merge dispatcher.
