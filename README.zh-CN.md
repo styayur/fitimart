@@ -8,19 +8,6 @@
 
 ![Fitimart 公共 RSS 订阅实测](docs/evidence/live-feeds.png)
 
-## v0.2.0-alpha.1 主要变化
-
-- 从 Mini Market 正式迁移为 **Fitimart**。
-- 支持 RSS 2.0、Atom 与 JSON Feed 订阅，并使用稳定键去重。
-- 支持浏览器直接抓取、可替换公共 CORS 代理回退、IndexedDB 缓存恢复。
-- 每个导入商品保留源订阅、原始 URL、作者、发布时间、语言与抓取时间。
-- 使用 BigInt 支持的六位小数精确金额，序列化时只保存字符串。
-- 可配置初始额度、ISO 4217/自定义显示单位、精度与货币格式。
-- 自动检测浏览器语言，支持手动覆盖、英文/简体中文界面，以及可选的 MyMemory 内容翻译。
-- 购买成功金币动画、余额动画、收据、收藏更新与重复结算保护。
-- `mini-market-demo-v1` 版本化迁移、可恢复备份、用户数据导出/导入。
-- 验证 GitHub Pages 子路径静态导出，并提供定期真实服务验收流程。
-
 ## 快速体验
 
 1. 打开 **订阅源**，添加一个公开 RSS、Atom 或 JSON Feed。
@@ -82,26 +69,6 @@ python tests/pages-subpath.spec.py
 推送到 `main` 后由 Pages 工作流部署。正式地址：<https://styayur.github.io/fitimart/>。
 
 ## 架构
-
-```text
-app/                         静态路由、订阅管理、导入商品详情
-components/                  界面与客户端市场 Provider
-data/                        人工维护目录与未来概念
-lib/
-  money.ts                   精确定点金额计算与格式化
-  commerce.ts                纯结算函数
-  storage.ts                 v2 schema、旧数据迁移、导入导出
-  catalog-service.ts         精选 + RSS + 已保留商品的统一目录
-  feed/
-    parser.ts                RSS 2.0、Atom、JSON Feed 校验与解析
-    proxy-service.ts         直接请求 → 代理适配器 → 缓存恢复
-    feed-cache.ts            IndexedDB 原始响应缓存
-    feed-service.ts          刷新策略、去重、状态与退避
-  translation/               可替换翻译提供商与翻译缓存
-  services/                  钱包、订单、收藏与存储服务
-types/                       市场、订阅源与经济类型
-tests/                       fixture 测试与浏览器验收
-```
 
 详见 [架构说明](docs/ARCHITECTURE.md)、[RSS 指南](docs/RSS.md)、[代理说明](docs/PROXY-PROVIDERS.md)、[翻译说明](docs/TRANSLATION.md)、[货币规范](docs/ECONOMY.md) 和 [迁移报告](docs/MIGRATION.md)。
 
