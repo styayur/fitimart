@@ -43,7 +43,7 @@ storefront
 
 ## Persisted state
 
-Active state lives under `fitimart-marketplace-v2` with `schemaVersion: 2`. Monetary fields are integer strings in six-decimal atomic units. No BigInt is serialized.
+Active state lives in IndexedDB `fitimart.market` v1 with `schemaVersion: 2`. Monetary fields are integer strings in six-decimal atomic units. No BigInt is serialized.
 
 ```text
 wallet + economy settings
@@ -55,14 +55,14 @@ proxy settings + translation settings + language preference
 migration warnings
 ```
 
-Raw feed responses and translation cache entries live in IndexedDB. Local storage keeps bounded imported-item metadata so subscriptions can render after reload.
+Raw feed responses and translation cache entries live in IndexedDB. The market database stores imported metadata. See [migration and recovery](STORAGE.md).
 
 ## Purchase transaction
 
 1. The checkout button is disabled until the simulation notice is accepted and the exact atomic total is covered.
 2. `settleOrder` recomputes the total from catalog prices and quantities.
 3. A synchronous provider lock rejects an overlapping settlement attempt.
-4. The provider commits the new wallet, order, transactions, library, and empty bag as one state object.
+4. The provider commits the new wallet, order, transactions, library, and empty bag in one read/write transaction after checking the current revision.
 5. Only a successful result renders the coin animation and balance animation.
 6. Receipt download uses the order snapshot and exact atomic values.
 

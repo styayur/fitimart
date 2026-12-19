@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Migrate the simulated market into IndexedDB and reject stale purchases. Both legacy storage sources remain available for recovery.
+
 All notable changes are documented here. Fitimart is an experimental simulation project and does not follow a stable API or financial-data guarantee.
 
 ## [Unreleased]

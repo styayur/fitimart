@@ -312,69 +312,111 @@ export function normalizeMarketplaceState(input: unknown): NormalizedStateResult
   };
 }
 
-function backupRawValue(raw: string, key: string) {
-  if (typeof window === "undefined") return;
+const fields = Object.keys(createInitialMarketplaceState()) as (keyof PersistedMarketplaceState)[];
+const conflict = "Market changed in another tab. Reload before trying again.";
+
+function validateState(state: PersistedMarketplaceState) {
+  const template = createInitialMarketplaceState();
+  if (state.schemaVersion !== 2 || !isValidAtomicAmount(state.wallet?.balanceAtomic) ||
+      !isValidAtomicAmount(state.economy?.initialCreditAtomic) ||
+      fields.some(key => state[key] == null || typeof state[key] !== typeof template[key] ||
+        Array.isArray(state[key]) !== Array.isArray(template[key])) ||
+      state.orders.some(order => !isValidAtomicAmount(order.totalAtomic) || !Array.isArray(order.items)) ||
+      state.transactions.some(tx => !isValidAtomicAmount(tx.amountAtomic))) {
+    throw Error("Damaged marketplace data. Original retained.");
+  }
+  return state;
+}
+
+function legacyState() {
+  const raw = localStorage.getItem(MARKETPLACE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_MARKETPLACE_STORAGE_KEY);
+  if (raw === null) return createInitialMarketplaceState();
+  const value = JSON.parse(raw);
+  if (value?.schemaVersion === 2) return validateState(value);
+  if (!value || !("credits" in value) || (value.schemaVersion !== undefined && value.schemaVersion !== 1)) {
+    throw Error("Unrecognized marketplace data. Original retained.");
+  }
+  const result = normalizeMarketplaceState(value);
+  if (result.warnings.length) throw Error(result.warnings.join(" "));
+  return validateState(result.state);
+}
+
+function openMarket() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("fitimart.market", 1);
+    let blocked = false;
+    request.onupgradeneeded = () => request.result.createObjectStore("state");
+    request.onblocked = () => { blocked = true; reject(Error("Close older Fitimart tabs.")); };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      if (blocked) db.close();
+      else resolve(db);
+    };
+  });
+}
+
+function snapshot(db: IDBDatabase) {
+  return new Promise<{ state: PersistedMarketplaceState; revision: string } | null>((resolve, reject) => {
+    const tx = db.transaction("state");
+    const store = tx.objectStore("state");
+    const keys = store.getAllKeys();
+    const values = store.getAll();
+    tx.onabort = () => reject(tx.error);
+    tx.oncomplete = () => {
+      try {
+        if (!keys.result.length) return resolve(null);
+        const rows = new Map(keys.result.map((key, i) => [key, values.result[i]]));
+        const revision = rows.get("revision");
+        if (typeof revision !== "string") throw Error("Invalid market revision");
+        const state = Object.fromEntries(fields.map(key => [key, rows.get(key)])) as PersistedMarketplaceState;
+        resolve({ state: validateState(state), revision });
+      } catch (error) { reject(error); }
+    };
+  });
+}
+
+// One record per state field. Unchanged RSS and ledger arrays are not cloned on unrelated edits.
+export function writeMarketplaceState(db: IDBDatabase, expected: string | undefined,
+  previous: PersistedMarketplaceState | undefined, state: PersistedMarketplaceState, revision: string) {
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("state", "readwrite");
+    tx.onabort = () => reject(tx.error ?? Error(conflict));
+    tx.oncomplete = () => resolve();
+    const store = tx.objectStore("state");
+    const current = store.get("revision");
+    current.onsuccess = () => {
+      if (current.result !== expected) return tx.abort();
+      try {
+        for (const key of fields) {
+          if (!previous || state[key] !== previous[key]) store.put(state[key], key);
+        }
+        store.put(revision, "revision");
+      } catch (error) { tx.abort(); reject(error); }
+    };
+  });
+}
+
+export async function readMarketplaceState() {
+  const db = await openMarket();
   try {
-    window.localStorage.setItem(`${MIGRATION_BACKUP_PREFIX}${key}-${Date.now()}`, raw);
-  } catch {
-    // A migration can still proceed when localStorage is full or unavailable.
-  }
-}
-
-export interface ReadStateResult {
-  state: PersistedMarketplaceState;
-  migrated: boolean;
-  warnings: string[];
-}
-
-export function readMarketplaceState(): ReadStateResult {
-  if (typeof window === "undefined") {
-    return { state: createInitialMarketplaceState(), migrated: false, warnings: [] };
-  }
-  for (const key of [MARKETPLACE_STORAGE_KEY, LEGACY_MARKETPLACE_STORAGE_KEY]) {
-    let raw: string | null = null;
+    const stored = await snapshot(db);
+    if (stored) return { db, ...stored };
+    const state = legacyState();
+    const revision = crypto.randomUUID();
     try {
-      raw = window.localStorage.getItem(key);
-    } catch {
-      return { state: createInitialMarketplaceState(), migrated: false, warnings: ["Browser storage is unavailable; this session is temporary."] };
+      await writeMarketplaceState(db, undefined, undefined, state, revision);
+    } catch (error) {
+      if (!(error instanceof Error && error.message === conflict)) throw error;
     }
-    if (!raw) continue;
-    try {
-      const normalized = normalizeMarketplaceState(JSON.parse(raw) as unknown);
-      if (normalized.migrated || key === LEGACY_MARKETPLACE_STORAGE_KEY) {
-        backupRawValue(raw, key);
-        writeMarketplaceState(normalized.state);
-      }
-      return normalized;
-    } catch {
-      backupRawValue(raw, key);
-      return {
-        state: { ...createInitialMarketplaceState(), migrationWarnings: [`Could not parse ${key}; the original string was backed up before starting a safe state.`] },
-        migrated: true,
-        warnings: [`Could not parse ${key}; the original string was backed up before starting a safe state.`],
-      };
+    const verified = await snapshot(db);
+    if (!verified || (verified.revision === revision &&
+        fields.some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key])))) {
+      throw Error("Migration verification failed. Original retained.");
     }
-  }
-  return { state: createInitialMarketplaceState(), migrated: false, warnings: [] };
-}
-
-export function writeMarketplaceState(state: PersistedMarketplaceState) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(MARKETPLACE_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage can be unavailable in private or restricted browser contexts.
-  }
-}
-
-export function clearMarketplaceState() {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(MARKETPLACE_STORAGE_KEY);
-    // The legacy key is intentionally retained as a migration source until the user explicitly resets all data.
-  } catch {
-    // In-memory reset still works.
-  }
+    return { db, ...verified };
+  } catch (error) { db.close(); throw error; }
 }
 
 export function exportMarketplaceData(state: PersistedMarketplaceState): ExportBundle {
@@ -392,6 +434,12 @@ export function importMarketplaceData(raw: string): NormalizedStateResult {
     const candidate = parsed && typeof parsed === "object" && "state" in parsed
       ? (parsed as Record<string, unknown>).state
       : parsed;
+    if (!candidate || typeof candidate !== "object") throw Error("Invalid backup");
+    if ("schemaVersion" in candidate && candidate.schemaVersion === 2) {
+      const state = validateState(candidate as PersistedMarketplaceState);
+      return { state, warnings: [], migrated: false };
+    }
+    if (!("credits" in candidate)) throw Error("Unknown backup");
     return normalizeMarketplaceState(candidate);
   } catch {
     return {

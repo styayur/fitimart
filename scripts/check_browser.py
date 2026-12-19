@@ -35,6 +35,23 @@ def make_context(browser, locale="en-US", viewport=None):
     return context, remote
 
 
+READ = """async () => new Promise((resolve, reject) => {
+  const req = indexedDB.open('fitimart.market');
+  req.onerror = () => reject(req.error);
+  req.onsuccess = () => {
+    const tx = req.result.transaction('state');
+    const store = tx.objectStore('state');
+    const keys = store.getAllKeys(), values = store.getAll();
+    tx.oncomplete = () => { req.result.close(); resolve(Object.fromEntries(keys.result.map((k,i)=>[k,values.result[i]]))) };
+    tx.onabort = () => reject(tx.error);
+  };
+})"""
+
+
+def wait_market(page, condition):
+    page.wait_for_function("async () => (await (" + READ + ")())?." + condition)
+
+
 def main():
     output = ROOT / "work/dependency-browser"
     output.mkdir(parents=True, exist_ok=True)
@@ -56,18 +73,26 @@ def main():
             expect(page.get_by_role("heading", level=1)).to_contain_text("Great ideas")
             expect(page.locator(".wallet-button")).to_contain_text("1,000,000,000,000.00 USD")
             page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
+            wait_market(page, "cartProductIds?.length === 1")
             page.goto(origin + "/checkout/", wait_until="networkidle")
             expect(page.get_by_role("button", name=re.compile(r"^Pay"))).to_be_disabled()
             page.get_by_role("checkbox").check()
             pay = page.get_by_role("button", name=re.compile(r"^Pay"))
             expect(pay).to_be_enabled()
+            rival = context.new_page()
+            rival.goto(origin + "/checkout/", wait_until="networkidle")
+            rival.get_by_role("checkbox").check()
             pay.click()
+            rival.get_by_role("button", name=re.compile(r"^Pay")).click()
+            expect(rival.locator(".settings-message[role=alert]")).to_contain_text("another tab")
+            rival.close()
             expect(page.locator(".purchase-success")).to_be_visible()
             expect(page.locator(".coin-burst")).to_have_count(7)
             animation_name = page.locator(".coin-burst").first.evaluate("el => getComputedStyle(el).animationName")
             assert animation_name == "coin-bounce", animation_name
-            page.wait_for_function("JSON.parse(localStorage.getItem('fitimart-marketplace-v2')).orders.length === 1")
-            state = page.evaluate("JSON.parse(localStorage.getItem('fitimart-marketplace-v2'))")
+            wait_market(page, "orders.length === 1")
+            state = page.evaluate(READ)
+            assert len(state["transactions"]) == 1
             assert state["schemaVersion"] == 2
             assert state["wallet"]["balanceAtomic"] == str(10**18 - 480 * ATOMIC)
             order = state["orders"][0]
@@ -87,12 +112,13 @@ def main():
             # Rapid repeated settlement must create only one order and one debit.
             page.goto(origin + "/", wait_until="networkidle")
             page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
+            wait_market(page, "cartProductIds?.length === 1")
             page.goto(origin + "/checkout/", wait_until="networkidle")
             page.get_by_role("checkbox").check()
             page.get_by_role("button", name=re.compile(r"^Pay")).evaluate("(el) => { el.click(); el.click(); }")
             expect(page.locator(".purchase-success")).to_be_visible()
-            page.wait_for_function("JSON.parse(localStorage.getItem('fitimart-marketplace-v2')).orders.length === 2")
-            state2 = page.evaluate("JSON.parse(localStorage.getItem('fitimart-marketplace-v2'))")
+            wait_market(page, "orders.length === 2")
+            state2 = page.evaluate(READ)
             assert len(state2["orders"]) == 2
             assert state2["wallet"]["balanceAtomic"] == str(10**18 - 960 * ATOMIC)
 
@@ -106,12 +132,12 @@ def main():
             assert stored_preference == "zh"
 
             # Initial-credit editing never overwrites the active wallet.
-            balance_before = page.evaluate("JSON.parse(localStorage.getItem('fitimart-marketplace-v2')).wallet.balanceAtomic")
+            balance_before = page.evaluate(READ)["wallet"]["balanceAtomic"]
             page.goto(origin + "/settings/", wait_until="networkidle")
             page.locator('.settings-card input[inputmode="decimal"]').first.fill("500")
             page.get_by_role("button", name="保存经济设置", exact=True).click()
-            page.wait_for_function("JSON.parse(localStorage.getItem('fitimart-marketplace-v2')).economy.initialCreditAtomic === '500000000'")
-            state3 = page.evaluate("JSON.parse(localStorage.getItem('fitimart-marketplace-v2'))")
+            wait_market(page, "economy.initialCreditAtomic === '500000000'")
+            state3 = page.evaluate(READ)
             assert state3["wallet"]["balanceAtomic"] == balance_before
             assert state3["economy"]["initialCreditAtomic"] == str(500 * ATOMIC)
 
@@ -125,6 +151,25 @@ def main():
             report["checks"].append("fresh profile exact purchase, coin animation, receipt, duplicate-click guard")
             report["checks"].append("browser language detection, manual override persistence, safe initial-credit edit")
             report["checks"].append("feed URL safety validation without remote calls")
+            # Abort after the wallet put. The earlier debit and receipt must remain unchanged.
+            page.goto(origin + "/", wait_until="networkidle")
+            page.select_option('select[aria-label="语言"]', "en")
+            page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
+            wait_market(page, "cartProductIds?.length === 1")
+            page.goto(origin + "/checkout/", wait_until="networkidle")
+            page.get_by_role("checkbox").check()
+            page.evaluate("""() => {
+              const put = IDBObjectStore.prototype.put;
+              IDBObjectStore.prototype.put = function(v,k) {
+                if (k === 'orders') throw new DOMException('full','QuotaExceededError');
+                return put.call(this,v,k);
+              }
+            }""")
+            page.get_by_role("button", name=re.compile(r"^Pay")).click()
+            expect(page.locator(".settings-message[role=alert]")).to_contain_text("Storage full")
+            failed = page.evaluate(READ)
+            assert failed["wallet"] == state3["wallet"] and failed["orders"] == state3["orders"]
+            assert failed["transactions"] == state3["transactions"] and failed["cartProductIds"]
             context.close()
 
             # Legacy profile migration preserves recoverable user data.
@@ -132,7 +177,6 @@ def main():
             page2 = context2.new_page()
             errors2 = []
             page2.on("pageerror", lambda error: errors2.append(str(error)))
-            page2.goto(origin + "/", wait_until="networkidle")
             legacy = {
                 "credits": 12345,
                 "cartProductIds": ["openai-api"],
@@ -150,10 +194,11 @@ def main():
                 "backings": [{"id": "legacy-back", "conceptId": "universal-memory-api", "userId": "demo-user", "credits": 200, "createdAt": "2026-01-01T00:00:00Z"}],
                 "conceptBackingTotals": {"universal-memory-api": 200},
             }
-            page2.evaluate("value => { localStorage.setItem('mini-market-demo-v1', JSON.stringify(value)); localStorage.removeItem('fitimart-marketplace-v2'); }", legacy)
-            page2.reload(wait_until="networkidle")
-            page2.wait_for_function("localStorage.getItem('fitimart-marketplace-v2') !== null")
-            migrated = page2.evaluate("JSON.parse(localStorage.getItem('fitimart-marketplace-v2'))")
+            page2.add_init_script("localStorage.setItem('mini-market-demo-v1', " + json.dumps(json.dumps(legacy)) + ")")
+            page2.goto(origin + "/", wait_until="networkidle")
+            wait_market(page2, "orders?.length === 1")
+            migrated = page2.evaluate(READ)
+            assert page2.evaluate("JSON.parse(localStorage.getItem('mini-market-demo-v1'))") == legacy
             assert migrated["wallet"]["balanceAtomic"] == str(12345 * ATOMIC)
             assert migrated["favoriteProductIds"] == ["openai-api"]
             assert migrated["watchedConceptIds"] == ["universal-memory-api"]
@@ -176,6 +221,20 @@ def main():
             report["checks"].append("responsive route checks at 390px and 768px")
             page2.screenshot(path=str(output / "mobile-feeds.png"), full_page=True)
             context2.close()
+
+            # A v2 balance above Number.MAX_SAFE_INTEGER survives exactly, as do receipts.
+            large, _ = make_context(browser)
+            tab = large.new_page()
+            original = {key: value for key, value in state.items() if key != "revision"}
+            original["wallet"]["balanceAtomic"] = "9" * 33
+            raw = json.dumps(original)
+            tab.add_init_script("localStorage.setItem('fitimart-marketplace-v2', " + json.dumps(raw) + ")")
+            tab.goto(origin + "/", wait_until="networkidle")
+            restored = tab.evaluate(READ)
+            del restored["revision"]
+            assert restored == original
+            assert tab.evaluate("localStorage.getItem('fitimart-marketplace-v2')") == raw
+            large.close()
 
             # Fresh browser locale should choose the supported interface language automatically.
             context3, remote3 = make_context(browser, locale="zh-CN")

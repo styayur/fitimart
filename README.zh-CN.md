@@ -76,7 +76,7 @@ python tests/pages-subpath.spec.py
 
 - 当前主存储键为 `fitimart-marketplace-v2`。
 - 旧键 `mini-market-demo-v1` 会被安全读取并迁移，余额、订单、交易、收藏、关注概念、收藏库、自建概念和支持记录不会被重置。
-- 原始订阅响应缓存在 IndexedDB；订阅与商品元数据使用带版本的本地存储。
+- 原始订阅响应缓存在 IndexedDB；源码版将订阅和市场数据存入独立的 [IndexedDB 数据库](docs/STORAGE.md)。
 - URL 检查会阻止凭据、非 HTTP(S) 协议、localhost、私有与内部地址字面量。
 - 导入 HTML 会在渲染前转换为纯文本，绝不注入外部 HTML。
 - 可在 **设置** 中导出/导入数据；JSON 不直接序列化 BigInt。
