@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-alpha.2
 
 Migrate the simulated market into IndexedDB and reject stale purchases. Both legacy storage sources remain available for recovery.
 
