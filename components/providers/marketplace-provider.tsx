@@ -369,7 +369,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         try {
           const before = stateRef.current;
           const result = await feedService.refresh(before, subscription.id, { force: false });
-          if (before === stateRef.current && !cancelled) await if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
+          if (before === stateRef.current && !cancelled) await setState(result.state);
         } finally {
           refreshingFeedsRef.current.delete(subscription.id);
         }
