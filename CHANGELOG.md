@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-alpha.3
+
+Verify committed market fields against the original before activating a migrated revision. A restart must repeat interrupted verification. Extend checkout coverage for quota recovery and 33-digit atomic balances. Simulation only.
+
 ## 0.2.0-alpha.2
 
 Migrate the simulated market into IndexedDB and reject stale purchases. Both legacy storage sources remain available for recovery.

@@ -18,3 +18,11 @@ Run npm test, npm run typecheck, npm run lint, npm run build and python scripts/
 |5000|16.6 / 1.8|32.7|0.8 / 5.8|
 
 The old startup was a synchronous read. Reopen includes a database connection and validation. Writes happen on actions, with no autosave timer. Offline fixtures do not establish live feed or provider availability.
+
+## Alpha.3 qualification
+
+The migration transaction stores an object revision containing the prepared UUID. A fresh transaction must read and match every field before the UUID is made active as a string. Restart repeats verification under a Web Lock. A different original or a damaged candidate stops activation. Preserve the profile and original export if this happens. Already active revisions remain valid. Before upgrading or downgrading, export the complete marketplace JSON from Settings and keep a copy. A previous v2 reader may import compatible v2 JSON. The v1 demo cannot represent all receipts or exact amounts. Avoid opening older clients during migration. Later edits to a legacy key do not replace active records.
+
+In Chromium, two writers attempted a synthetic RSS update and checkout from the same revision. One commit won. Reloading the losing writer and retrying retained both exactly once. Reusing the order ID was rejected. A separate UI test aborts at the orders field after the wallet write, reloads and submits once. The 33-digit balance assertion uses integer arithmetic.
+
+Single-run synthetic ledger stress at 100, 1,000, 5,000 and 10,000 orders compared every reimported state field and checked the next debit. At 10,000 the backup occupied 5,338,844 bytes. Bulk commit took 10.1 ms, startup read 11.3 ms, export plus import and comparison 26.3 ms, settlement commit 11.6 ms and an unrelated favorite update 3.6 ms. Settlement still copies the affected ledger arrays. These measurements do not justify splitting the order transaction.
