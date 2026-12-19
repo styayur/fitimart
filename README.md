@@ -76,7 +76,7 @@ Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [
 
 - Active state uses `fitimart-marketplace-v2`.
 - Legacy `mini-market-demo-v1` data is read and migrated without resetting balances, orders, favorites, watched concepts, collections, created concepts, or backings.
-- Raw feed responses are cached in IndexedDB; subscriptions and imported item metadata are versioned in local storage.
+- Raw feed responses are cached in IndexedDB; the source build keeps subscriptions and market data in a separate [IndexedDB database](docs/STORAGE.md).
 - Feed URL validation blocks credentials, non-HTTP(S) schemes, localhost, private, and internal address literals.
 - Feed HTML is reduced to sanitized plain text before rendering. The app never injects imported HTML.
 - Export/import is available in **Settings**. JSON never contains raw BigInt values.

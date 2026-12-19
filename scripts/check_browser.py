@@ -177,7 +177,6 @@ def main():
             page2 = context2.new_page()
             errors2 = []
             page2.on("pageerror", lambda error: errors2.append(str(error)))
-            page2.goto(origin + "/favicon.ico")
             legacy = {
                 "credits": 12345,
                 "cartProductIds": ["openai-api"],
@@ -195,7 +194,7 @@ def main():
                 "backings": [{"id": "legacy-back", "conceptId": "universal-memory-api", "userId": "demo-user", "credits": 200, "createdAt": "2026-01-01T00:00:00Z"}],
                 "conceptBackingTotals": {"universal-memory-api": 200},
             }
-            page2.evaluate("value => { localStorage.setItem('mini-market-demo-v1', JSON.stringify(value)); localStorage.removeItem('fitimart-marketplace-v2'); }", legacy)
+            page2.add_init_script("localStorage.setItem('mini-market-demo-v1', " + json.dumps(json.dumps(legacy)) + ")")
             page2.goto(origin + "/", wait_until="networkidle")
             wait_market(page2, "orders?.length === 1")
             migrated = page2.evaluate(READ)
@@ -222,6 +221,20 @@ def main():
             report["checks"].append("responsive route checks at 390px and 768px")
             page2.screenshot(path=str(output / "mobile-feeds.png"), full_page=True)
             context2.close()
+
+            # A v2 balance above Number.MAX_SAFE_INTEGER survives exactly, as do receipts.
+            large, _ = make_context(browser)
+            tab = large.new_page()
+            original = {key: value for key, value in state.items() if key != "revision"}
+            original["wallet"]["balanceAtomic"] = "9" * 33
+            raw = json.dumps(original)
+            tab.add_init_script("localStorage.setItem('fitimart-marketplace-v2', " + json.dumps(raw) + ")")
+            tab.goto(origin + "/", wait_until="networkidle")
+            restored = tab.evaluate(READ)
+            del restored["revision"]
+            assert restored == original
+            assert tab.evaluate("localStorage.getItem('fitimart-marketplace-v2')") == raw
+            large.close()
 
             # Fresh browser locale should choose the supported interface language automatically.
             context3, remote3 = make_context(browser, locale="zh-CN")
