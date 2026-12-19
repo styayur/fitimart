@@ -139,10 +139,10 @@ export function CheckoutView() {
       </div>
     );
   }
-  const confirm = () => {
+  const confirm = async () => {
     if (confirming) return;
     setConfirming(true);
-    const result = purchase();
+    const result = await purchase();
     setMessage(result.message);
     if (result.ok && result.order) {
       setOrder(result.order);

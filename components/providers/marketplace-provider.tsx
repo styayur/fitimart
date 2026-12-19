@@ -13,13 +13,12 @@ import { concepts as seedConcepts } from "@/data/concepts";
 import { products as curatedProducts } from "@/data/products";
 import {
   createInitialMarketplaceState,
-  clearMarketplaceState,
   exportMarketplaceData,
   importMarketplaceData,
   readMarketplaceState,
   resetWalletToInitial,
-  writeMarketplaceState,
 } from "@/lib/storage";
+import { storageService } from "@/lib/services/storage-service";
 import { addAtomic, parseAmountToAtomic } from "@/lib/money";
 import { collectionService } from "@/lib/services/collection-service";
 import { orderService } from "@/lib/services/order-service";
@@ -89,7 +88,7 @@ interface MarketplaceContextValue {
   toggleFavorite: (productId: string) => void;
   toggleWatch: (conceptId: string) => void;
   backConcept: (conceptId: string, amount: string) => ActionResult;
-  purchase: () => PurchaseResult;
+  purchase: () => Promise<PurchaseResult>;
   publishConcept: (concept: Concept) => void;
   getBackingTotal: (conceptId: string) => AtomicAmount;
   getConcept: (id: string) => Concept | undefined;
@@ -119,12 +118,33 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const stateRef = useRef(state);
   const { language, preference, setPreference } = useLanguage();
   const copy = (en: string, zh: string) => (language === "zh" ? zh : en);
+  const active = useRef<Awaited<ReturnType<typeof readMarketplaceState>> | null>(null);
+  const [storageError, setStorageError] = useState("");
+  const failStorage = (error: Error) => {
+    const current = active.current;
+    active.current = null;
+    current?.db.close();
+    setHydrated(false);
+    setStorageError(error.name === "QuotaExceededError"
+      ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
+      : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + error.message);
+  };
   const setState = (
     update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
   ) => {
-    const next = typeof update === "function" ? update(stateRef.current) : update;
-    stateRef.current = next;
-    renderState(next);
+    if (!active.current) return Promise.resolve(false);
+    const value = typeof update === "function" ? update(stateRef.current) : update;
+    const { committed, next } = storageService.write(active.current, value);
+    // Transactions are created in event order. A failed revision invalidates all dependent writes.
+    active.current = next;
+    stateRef.current = value;
+    return committed.then(() => {
+      if (active.current) renderState(value);
+      return true;
+    }).catch((error: Error) => {
+      if (active.current) failStorage(error);
+      return false;
+    });
   };
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -132,20 +152,19 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const refreshingFeedsRef = useRef(new Set<string>());
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const stored = readMarketplaceState();
-      setState(stored.state);
+    let cancelled = false;
+    readMarketplaceState().then(stored => {
+      if (cancelled) return stored.db.close();
+      active.current = stored;
+      stateRef.current = stored.state;
+      renderState(stored.state);
       if (stored.state.languagePreference !== "auto" && preference === "auto") setPreference(stored.state.languagePreference);
       setHydrated(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
-    // Hydration intentionally reads persisted data once after mount.
+    }).catch(error => { if (!cancelled) failStorage(error); });
+    return () => { cancelled = true; active.current?.db.close(); active.current = null; };
+    // Hydrate once per mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (hydrated) writeMarketplaceState(state);
-  }, [hydrated, state]);
 
   useEffect(() => {
     if (!hydrated || state.languagePreference === preference) return;
@@ -218,7 +237,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const purchase = (): PurchaseResult => {
+  const purchase = async (): Promise<PurchaseResult> => {
     if (!hydrated) return { ok: false, totalAtomic: "0", message: copy("Loading wallet…", "正在载入钱包…") };
     if (settlementLockRef.current) return { ok: false, totalAtomic: "0", message: copy("This purchase is already being settled.", "这笔购买正在结算。") };
     settlementLockRef.current = true;
@@ -232,7 +251,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
             : copy("This order could not be settled again.", "此订单无法重复结算。");
         return { ok: false, totalAtomic: result.totalAtomic, message };
       }
-      setState(result.state);
+      if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
       notify(copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };
     } finally {
@@ -292,8 +311,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const addFeed = async (input: AddFeedInput): Promise<FeedActionResult> => {
     try {
-      const result = await feedService.addSubscription(stateRef.current, input);
-      setState(result.state);
+      const before = stateRef.current;
+      const result = await feedService.addSubscription(before, input);
+      if (before !== stateRef.current || !await setState(result.state)) throw Error("Market changed. Retry feed import.");
       if (result.error) {
         notify(result.error.message, "error");
         return { ok: false, message: result.error.message, refreshState: result.status };
@@ -311,8 +331,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     if (refreshingFeedsRef.current.has(subscriptionId)) return { ok: false, message: copy("This feed is already refreshing.", "该订阅源正在刷新。") };
     refreshingFeedsRef.current.add(subscriptionId);
     try {
-      const result = await feedService.refresh(stateRef.current, subscriptionId, { force });
-      setState(result.state);
+      const before = stateRef.current;
+      const result = await feedService.refresh(before, subscriptionId, { force });
+      if (before !== stateRef.current || !await setState(result.state)) throw Error("Market changed. Retry refresh.");
       if (result.error) {
         notify(result.error.message, "error");
         return { ok: false, message: result.error.message, refreshState: result.status };
@@ -346,9 +367,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         if (refreshingFeedsRef.current.has(subscription.id)) continue;
         refreshingFeedsRef.current.add(subscription.id);
         try {
-          const result = await feedService.refresh(stateRef.current, subscription.id, { force: false });
-          stateRef.current = result.state;
-          renderState(result.state);
+          const before = stateRef.current;
+          const result = await feedService.refresh(before, subscription.id, { force: false });
+          if (before === stateRef.current && !cancelled) await setState(result.state);
         } finally {
           refreshingFeedsRef.current.delete(subscription.id);
         }
@@ -422,7 +443,6 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const resetDemo = () => {
-    clearMarketplaceState();
     setState(createInitialMarketplaceState());
     void clearAllFeedCache();
     void translationService.clearCache();
@@ -491,6 +511,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   return (
     <MarketplaceContext.Provider value={value}>
+      {storageError && <p role="alert" className="settings-message">{storageError}</p>}
       {children}
       <div className="toast-region" aria-live="polite" aria-atomic="false">
         {toasts.map((toast) => (
