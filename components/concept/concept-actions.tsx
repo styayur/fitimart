@@ -28,7 +28,7 @@ export function ConceptActions({ concept }: { concept: Concept }) {
       // Dismissing a native share sheet is not an error.
     }
   };
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     let amountAtomic: string;
     try {
@@ -37,7 +37,7 @@ export function ConceptActions({ concept }: { concept: Concept }) {
       setError(c("Choose a valid positive amount.", "请输入有效的正数金额。"));
       return;
     }
-    const result = backConcept(concept.id, amount);
+    const result = await backConcept(concept.id, amount);
     if (!result.ok) {
       setError(result.message);
       return;

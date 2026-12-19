@@ -434,6 +434,12 @@ export function importMarketplaceData(raw: string): NormalizedStateResult {
     const candidate = parsed && typeof parsed === "object" && "state" in parsed
       ? (parsed as Record<string, unknown>).state
       : parsed;
+    if (!candidate || typeof candidate !== "object") throw Error("Invalid backup");
+    if ("schemaVersion" in candidate && candidate.schemaVersion === 2) {
+      const state = validateState(candidate as PersistedMarketplaceState);
+      return { state, warnings: [], migrated: false };
+    }
+    if (!("credits" in candidate)) throw Error("Unknown backup");
     return normalizeMarketplaceState(candidate);
   } catch {
     return {

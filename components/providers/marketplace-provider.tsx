@@ -80,14 +80,14 @@ interface MarketplaceContextValue {
   toasts: Toast[];
   setQuantity: (productId: string, quantity: number) => void;
   addBundle: (productIds: string[]) => void;
-  topUp: (amount: string) => ActionResult;
+  topUp: (amount: string) => Promise<ActionResult>;
   cartProductIds: string[];
   addToCart: (productId: string) => void;
   removeFromCart: (productId: string) => void;
   removeFromLibrary: (productId: string) => void;
   toggleFavorite: (productId: string) => void;
   toggleWatch: (conceptId: string) => void;
-  backConcept: (conceptId: string, amount: string) => ActionResult;
+  backConcept: (conceptId: string, amount: string) => Promise<ActionResult>;
   purchase: () => Promise<PurchaseResult>;
   publishConcept: (concept: Concept) => void;
   getBackingTotal: (conceptId: string) => AtomicAmount;
@@ -95,10 +95,10 @@ interface MarketplaceContextValue {
   resetDemo: () => void;
   dismissToast: (id: string) => void;
   notify: (message: string, kind?: Toast["kind"]) => void;
-  updateEconomy: (settings: EconomySettings) => ActionResult;
-  resetWallet: () => ActionResult;
+  updateEconomy: (settings: EconomySettings) => Promise<ActionResult>;
+  resetWallet: () => Promise<ActionResult>;
   exportData: () => string;
-  importData: (raw: string) => ActionResult;
+  importData: (raw: string) => Promise<ActionResult>;
   addFeed: (input: AddFeedInput) => Promise<FeedActionResult>;
   refreshFeed: (subscriptionId: string, force?: boolean) => Promise<FeedActionResult>;
   updateFeedSubscription: (subscriptionId: string, patch: Partial<Pick<FeedSubscription, "title" | "enabled" | "category" | "priceAtomic" | "refreshIntervalMinutes">>) => ActionResult;
@@ -211,12 +211,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const toggleFavorite = (productId: string) => setState((current) => collectionService.toggleFavorite(current, productId));
   const toggleWatch = (conceptId: string) => setState((current) => collectionService.toggleWatch(current, conceptId));
 
-  const topUp = (amount: string): ActionResult => {
+  const topUp = async (amount: string): Promise<ActionResult> => {
     if (!hydrated) return { ok: false, message: copy("Wallet is still loading.", "钱包仍在载入。") };
     try {
       const result = walletService.topUp(stateRef.current, parseAmountToAtomic(amount), new Date().toISOString());
       if (!result.ok) return { ok: false, message: result.message ?? copy("Could not top up the wallet.", "无法补充钱包。") };
-      setState(result.state);
+      if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
       notify(copy("Demo balance added.", "体验余额已补充。"));
       return { ok: true, message: copy("Demo balance added.", "体验余额已补充。") };
     } catch (error) {
@@ -224,12 +224,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const backConcept = (conceptId: string, amount: string): ActionResult => {
+  const backConcept = async (conceptId: string, amount: string): Promise<ActionResult> => {
     if (!hydrated || !allConcepts.some((item) => item.id === conceptId)) return { ok: false, message: copy("Concept not found.", "未找到概念。") };
     try {
       const result = walletService.backConcept(stateRef.current, conceptId, parseAmountToAtomic(amount), new Date().toISOString());
       if (!result.ok) return { ok: false, message: result.message ?? copy("Could not back this concept.", "无法支持此概念。") };
-      setState(result.state);
+      if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
       notify(copy("Backing recorded. This is simulated support, not an investment.", "支持已记录，这只是模拟支持，不构成投资。"));
       return { ok: true, message: copy("Backing recorded.", "支持已记录。") };
     } catch (error) {
@@ -279,27 +279,27 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const getConcept = (id: string) => allConcepts.find((concept) => concept.id === id || concept.slug === id);
 
-  const updateEconomy = (settings: EconomySettings): ActionResult => {
+  const updateEconomy = async (settings: EconomySettings): Promise<ActionResult> => {
     const result = walletService.saveEconomySettings(stateRef.current, settings);
     if (!result.ok) return { ok: false, message: result.message ?? copy("Could not save economy settings.", "无法保存经济设置。") };
-    setState(result.state);
+    if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
     notify(copy("Economy display settings saved. No balance was converted.", "经济显示设置已保存，余额未发生兑换。"));
     return { ok: true, message: copy("Economy settings saved.", "经济设置已保存。") };
   };
 
-  const resetWallet = (): ActionResult => {
-    setState((current) => resetWalletToInitial(current, new Date().toISOString()));
+  const resetWallet = async (): Promise<ActionResult> => {
+    if (!await setState((current) => resetWalletToInitial(current, new Date().toISOString()))) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
     notify(copy("Wallet reset to the configured initial credit. History was preserved.", "钱包已重置为配置的初始额度，历史记录已保留。"));
     return { ok: true, message: copy("Wallet reset.", "钱包已重置。") };
   };
 
-  const exportData = () => JSON.stringify(exportMarketplaceData(stateRef.current), null, 2);
+  const exportData = () => JSON.stringify(exportMarketplaceData(state), null, 2);
 
-  const importData = (raw: string): ActionResult => {
+  const importData = async (raw: string): Promise<ActionResult> => {
     const result = importMarketplaceData(raw);
     const fatal = result.warnings.some((warning) => warning.includes("not valid JSON") || warning.includes("Could not parse"));
     if (fatal) return { ok: false, message: copy("That file could not be imported.", "无法导入该文件。") };
-    setState(result.state);
+    if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
     notify(
       result.warnings.length
         ? copy("Marketplace data imported with migration notes.", "市场数据已导入，并包含迁移提示。")
@@ -369,7 +369,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         try {
           const before = stateRef.current;
           const result = await feedService.refresh(before, subscription.id, { force: false });
-          if (before === stateRef.current && !cancelled) await setState(result.state);
+          if (before === stateRef.current && !cancelled) await if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
         } finally {
           refreshingFeedsRef.current.delete(subscription.id);
         }
@@ -442,8 +442,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     setState((current) => ({ ...current, languagePreference: next }));
   };
 
-  const resetDemo = () => {
-    setState(createInitialMarketplaceState());
+  const resetDemo = async () => {
+    if (!await setState(createInitialMarketplaceState())) return;
     void clearAllFeedCache();
     void translationService.clearCache();
     notify(copy("All local marketplace data was reset.", "所有本地市场数据已重置。"), "info");

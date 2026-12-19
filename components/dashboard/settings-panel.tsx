@@ -50,7 +50,7 @@ export function SettingsPanel() {
     setMessageKind(kind);
   };
 
-  const saveEconomy = () => {
+  const saveEconomy = async () => {
     try {
       const settings: EconomySettings = {
         initialCreditAtomic: parseAmountToAtomic(initialCredit),
@@ -60,7 +60,7 @@ export function SettingsPanel() {
         displayPrecision,
         displayPattern: displayPattern.trim(),
       };
-      const result = updateEconomy(settings);
+      const result = await updateEconomy(settings);
       showMessage(result.message, result.ok ? "success" : "error");
     } catch (error) {
       showMessage(error instanceof Error ? error.message : c("Enter a valid initial credit.", "请输入有效的初始额度。"), "error");
@@ -80,7 +80,7 @@ export function SettingsPanel() {
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     const raw = await file.text();
-    const result = importData(raw);
+    const result = await importData(raw);
     showMessage(result.message, result.ok ? "success" : "error");
     if (importRef.current) importRef.current.value = "";
   };
@@ -119,7 +119,7 @@ export function SettingsPanel() {
         {message && <p className={`settings-message settings-message-${messageKind}`} role="status">{message}</p>}
         <div className="settings-actions">
           <button className="button button-primary" type="button" onClick={saveEconomy}>{t("settings.saveEconomy")}</button>
-          <button className="button" type="button" onClick={() => { if (window.confirm(t("settings.resetWalletHint"))) { const result = resetWallet(); showMessage(result.message); } }}><RotateCcw size={14} /> {t("settings.resetWallet")}</button>
+          <button className="button" type="button" onClick={async () => { if (window.confirm(t("settings.resetWalletHint"))) { const result = await resetWallet(); showMessage(result.message); } }}><RotateCcw size={14} /> {t("settings.resetWallet")}</button>
         </div>
         <p className="form-hint">{t("settings.resetWalletHint")}</p>
       </section>

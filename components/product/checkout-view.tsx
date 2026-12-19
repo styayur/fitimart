@@ -181,7 +181,7 @@ export function CheckoutView() {
             {compareAtomic(totalAtomic, balanceAtomic) > 0 && (
               <div className="insufficient-balance">
                 <p>{c("Not enough virtual credit for this order.", "当前虚拟额度不足以支付这笔订单。")}</p>
-                <button className="button" onClick={() => { const result = topUp("10000"); if (!result.ok) setMessage(result.message); }}>{c("Add 10,000 demo credit", "补充 10,000 体验额度")}</button>
+                <button className="button" onClick={async () => { const result = await topUp("10000"); if (!result.ok) setMessage(result.message); }}>{c("Add 10,000 demo credit", "补充 10,000 体验额度")}</button>
               </div>
             )}
           </section>

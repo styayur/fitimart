@@ -153,7 +153,7 @@ def main():
             report["checks"].append("feed URL safety validation without remote calls")
             # Abort after the wallet put. The earlier debit and receipt must remain unchanged.
             page.goto(origin + "/", wait_until="networkidle")
-            page.select_option('select[aria-label="Language"]', "en")
+            page.select_option('select[aria-label="语言"]', "en")
             page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
             wait_market(page, "cartProductIds?.length === 1")
             page.goto(origin + "/checkout/", wait_until="networkidle")
