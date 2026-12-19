@@ -170,6 +170,16 @@ def main():
             failed = page.evaluate(READ)
             assert failed["wallet"] == state3["wallet"] and failed["orders"] == state3["orders"]
             assert failed["transactions"] == state3["transactions"] and failed["cartProductIds"]
+            page.reload(wait_until="networkidle")
+            page.get_by_role("checkbox").check()
+            page.get_by_role("button", name=re.compile(r"^Pay")).click()
+            expect(page.locator(".purchase-success")).to_be_visible()
+            retry = page.evaluate(READ)
+            assert len(retry["orders"]) == len(failed["orders"]) + 1
+            assert len(retry["transactions"]) == len(failed["transactions"]) + 1
+            assert int(retry["wallet"]["balanceAtomic"]) == int(failed["wallet"]["balanceAtomic"]) - 480 * ATOMIC
+            assert retry["orders"][0]["balanceAfterAtomic"] == retry["wallet"]["balanceAtomic"]
+            report["checks"].append("failed order retried exactly once after reload")
             context.close()
 
             # Legacy profile migration preserves recoverable user data.
@@ -234,6 +244,18 @@ def main():
             del restored["revision"]
             assert restored == original
             assert tab.evaluate("localStorage.getItem('fitimart-marketplace-v2')") == raw
+            tab.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
+            wait_market(tab, "cartProductIds?.length === 1")
+            tab.goto(origin + "/checkout/", wait_until="networkidle")
+            tab.get_by_role("checkbox").check()
+            tab.get_by_role("button", name=re.compile(r"^Pay")).click()
+            expect(tab.locator(".purchase-success")).to_be_visible()
+            paid = tab.evaluate(READ)
+            assert paid["wallet"]["balanceAtomic"] == str(int("9" * 33) - 480 * ATOMIC)
+            assert paid["orders"][0]["balanceAfterAtomic"] == paid["wallet"]["balanceAtomic"]
+            assert len(paid["transactions"]) == len(original["transactions"]) + 1
+            assert tab.evaluate("localStorage.getItem('fitimart-marketplace-v2')") == raw
+            report["checks"].append("exact 33-digit simulated balance after purchase")
             large.close()
 
             # Fresh browser locale should choose the supported interface language automatically.

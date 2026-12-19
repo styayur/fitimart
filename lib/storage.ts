@@ -358,7 +358,7 @@ function openMarket() {
 }
 
 function snapshot(db: IDBDatabase) {
-  return new Promise<{ state: PersistedMarketplaceState; revision: string } | null>((resolve, reject) => {
+  return new Promise<{ state: PersistedMarketplaceState; revision: string; prepared?: string } | null>((resolve, reject) => {
     const tx = db.transaction("state");
     const store = tx.objectStore("state");
     const keys = store.getAllKeys();
@@ -368,10 +368,11 @@ function snapshot(db: IDBDatabase) {
       try {
         if (!keys.result.length) return resolve(null);
         const rows = new Map(keys.result.map((key, i) => [key, values.result[i]]));
-        const revision = rows.get("revision");
+        const marker = rows.get("revision");
+        const revision = marker?.prepared ?? marker;
         if (typeof revision !== "string") throw Error("Invalid market revision");
         const state = Object.fromEntries(fields.map(key => [key, rows.get(key)])) as PersistedMarketplaceState;
-        resolve({ state: validateState(state), revision });
+        resolve({ state: validateState(state), revision, prepared: marker?.prepared });
       } catch (error) { reject(error); }
     };
   });
@@ -392,30 +393,43 @@ export function writeMarketplaceState(db: IDBDatabase, expected: string | undefi
         for (const key of fields) {
           if (!previous || state[key] !== previous[key]) store.put(state[key], key);
         }
-        store.put(revision, "revision");
+        store.put(expected === undefined ? { prepared: revision } : revision, "revision");
       } catch (error) { tx.abort(); reject(error); }
     };
   });
 }
 
 export async function readMarketplaceState() {
+  return navigator.locks.request("fitimart.market.init", initializeMarketplace);
+}
+
+async function initializeMarketplace() {
   const db = await openMarket();
   try {
     const stored = await snapshot(db);
-    if (stored) return { db, ...stored };
+    if (stored && stored.prepared === undefined) return { db, state: stored.state, revision: stored.revision };
     const state = legacyState();
-    const revision = crypto.randomUUID();
-    try {
-      await writeMarketplaceState(db, undefined, undefined, state, revision);
-    } catch (error) {
-      if (!(error instanceof Error && error.message === conflict)) throw error;
-    }
+    const revision = stored?.revision ?? crypto.randomUUID();
+    // An object revision is unreadable to v1 clients until independent verification.
+    if (!stored) await writeMarketplaceState(db, undefined, undefined, state, revision);
     const verified = await snapshot(db);
-    if (!verified || (verified.revision === revision &&
-        fields.some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key])))) {
+    if (!verified || verified.prepared !== revision ||
+        fields.some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key]))) {
       throw Error("Migration verification failed. Original retained.");
     }
-    return { db, ...verified };
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("state", "readwrite");
+      tx.onabort = () => reject(tx.error ?? Error(conflict));
+      tx.oncomplete = () => resolve();
+      const store = tx.objectStore("state");
+      const marker = store.get("revision");
+      marker.onsuccess = () => {
+        if (marker.result?.prepared !== revision) return tx.abort();
+        try { store.put(revision, "revision"); }
+        catch (error) { tx.abort(); reject(error); }
+      };
+    });
+    return { db, state: verified.state, revision };
   } catch (error) { db.close(); throw error; }
 }
 
