@@ -71,7 +71,19 @@ test("supports exact large arithmetic and custom display patterns", () => {
 });
 
 test("rejects unsafe or over-precise monetary input", () => {
-  for (const value of ["-1", "1.0000001", "1e3", "NaN", "1,000"]) assert.throws(() => parse(value));
+  for (const value of ["-1", "1.0000001", "1e3", "NaN", "abc", "1.2.3", "--1"]) assert.throws(() => parse(value));
+});
+
+test("accepts thousand separators and locale-aware amounts", () => {
+  assert.equal(parse("1,000"), "1000000000");
+  assert.equal(parse("1,000,000"), "1000000000000");
+  assert.equal(parse("1 000"), "1000000000");
+  assert.equal(parse("1'000"), "1000000000");
+  assert.equal(parse("1.234", "de-DE"), "1234000000");
+  assert.equal(parse("1,234.56", "en-US"), "1234560000");
+  assert.equal(parse("0"), "0");
+  assert.equal(parse("0.000001"), "1");
+  assert.equal(parse("999999999999.999999"), "999999999999999999");
 });
 
 test("settles with exact atomic amounts, snapshots provenance, and does not mutate input", () => {

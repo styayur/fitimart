@@ -43,9 +43,20 @@ npm test
 npm run typecheck
 npm run lint
 npm run build
+```
+
+Or run all four in sequence:
+
+```sh
+npm run verify
+```
+
+Browser acceptance (requires Playwright):
+
+```sh
 python -m pip install -r scripts/requirements-browser.txt
 python -m playwright install chromium
-python scripts/check_browser.py
+npm run test:browser
 ```
 
 Live-service acceptance is intentionally separate and is not used as a deterministic fixture test:
@@ -58,12 +69,19 @@ It tests several public feeds, both configured proxy endpoints, RSS/Atom/JSON Fe
 
 ### Static export and GitHub Pages
 
-The build is a static export in `out/`. Preview it with any static file server, not `next start`:
+The build is a static export in `out/`. Preview it locally with:
+
+```sh
+npm run build
+npm start
+```
+
+For GitHub Pages subpath preview:
 
 ```powershell
 $env:NEXT_PUBLIC_BASE_PATH = "/fitimart"
 npm run build
-python tests/pages-subpath.spec.py
+npm start
 ```
 
 The Pages workflow deploys on a push to `main`. Production URL: <https://styayur.github.io/fitimart/>.
@@ -87,9 +105,9 @@ Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [
 - Public proxies and MyMemory have no uptime, latency, quota, or language-coverage guarantee.
 - Browser-side DNS rebinding cannot be fully solved by URL validation alone; do not subscribe to private endpoints.
 - Feed refresh only runs on demand or while an app tab is visible.
-- The alpha import surface keeps the newest 40 parsed entries per refresh and retains previously imported items in local state.
+- Feed refresh parses up to 200 items per response and retains previously imported items; source-side truncation is reported in the refresh status.
 - Interface localization currently ships English and Simplified Chinese; optional content translation depends on MyMemory coverage.
-- There is no multi-tab transaction lock, backend settlement authority, or real entitlement delivery.
+- Cross-tab state synchronization uses BroadcastChannel where available; there is no backend settlement authority or real entitlement delivery.
 - Live acceptance results are point-in-time observations, not service commitments.
 
 ## Contributing and security

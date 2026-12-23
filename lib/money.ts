@@ -23,13 +23,65 @@ function expandExponential(value: string): string {
   });
 }
 
+/** Detect the decimal and group separators used by a locale. */
+function localeSeparators(locale: string): { decimal: string; group: string } {
+  try {
+    const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+      .formatToParts(1.1).find((p) => p.type === "decimal")?.value ?? ".";
+    const group = new Intl.NumberFormat(locale, { useGrouping: true })
+      .formatToParts(1234567).find((p) => p.type === "group")?.value ?? ",";
+    return { decimal, group };
+  } catch {
+    return { decimal: ".", group: "," };
+  }
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Parse a human-readable non-negative decimal string into fixed-point atomic units. */
-export function parseAmountToAtomic(value: string | number): AtomicAmount {
+export function parseAmountToAtomic(value: string | number, locale = "en"): AtomicAmount {
   const source = typeof value === "number" ? expandExponential(String(value)) : value.trim();
-  if (!DECIMAL_PATTERN.test(source)) {
+  if (!source) throw new Error("Enter an amount.");
+
+  // Reject exponential, hex, and other non-decimal notation in string input
+  if (typeof value === "string" && /[eExXbBoO]/.test(source)) {
     throw new Error("Enter a non-negative amount using digits and an optional decimal point.");
   }
-  const [whole, fraction = ""] = source.split(".");
+
+  // Strip currency symbols, whitespace, and common decorations; keep digits, separators, and signs
+  let cleaned = source.replace(/[^\d.,'\s\-]/g, "");
+  if (cleaned.includes("-")) throw new Error("Amounts must be non-negative.");
+
+  const { decimal, group } = localeSeparators(locale);
+
+  // Remove group separators and common alternative group characters (space, apostrophe)
+  const groupChars = [group, "'", " "].filter(Boolean).map(escapeRegExp);
+  cleaned = cleaned.replace(new RegExp(`[${groupChars.join("")}]`, "g"), "");
+
+  // Normalize the locale decimal separator to a dot
+  if (decimal !== ".") cleaned = cleaned.split(decimal).join(".");
+
+  // If no digits remain, the input was not a valid amount
+  if (!/\d/.test(cleaned)) {
+    throw new Error("Enter a non-negative amount using digits and an optional decimal point.");
+  }
+
+  // Reject multiple decimal points (ambiguous input)
+  if ((cleaned.match(/\./g) || []).length > 1) {
+    throw new Error("Ambiguous amount: use a single decimal point.");
+  }
+
+  // Handle edge cases: leading/trailing dot
+  if (cleaned === ".") cleaned = "0";
+  if (cleaned.startsWith(".")) cleaned = `0${cleaned}`;
+  if (cleaned.endsWith(".")) cleaned = `${cleaned}0`;
+
+  if (!DECIMAL_PATTERN.test(cleaned)) {
+    throw new Error("Enter a non-negative amount using digits and an optional decimal point.");
+  }
+  const [whole, fraction = ""] = cleaned.split(".");
   if (fraction.length > ATOMIC_DECIMALS) {
     throw new Error(`Use no more than ${ATOMIC_DECIMALS} decimal places.`);
   }

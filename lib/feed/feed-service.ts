@@ -177,7 +177,7 @@ export class FeedService {
     try {
       const proxy = this.proxyFactory(state.proxySettings);
       const result = await proxy.fetchFeed(subscription.feedUrl);
-      const parsed = parseFeed(result.body, { contentType: result.contentType, maxItems: 40 });
+      const parsed = parseFeed(result.body, { contentType: result.contentType });
       const fetchedAt = result.fetchedAt;
       const feedSource: FeedSource = {
         id: subscription.sourceId,
@@ -243,6 +243,7 @@ export class FeedService {
         updatedCount,
         unchangedCount,
         usedCache: result.fromCache,
+        truncated: parsed.truncated,
       };
       return {
         state: {

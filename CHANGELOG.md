@@ -1,21 +1,29 @@
 # Changelog
 
-## [Unreleased]
+## 0.2.0-alpha.4 — Refinement
 
 ### Added
 
 - Random initial wealth mode for new wallets: a log-uniform integer USD amount between 1,000,000 and 1,000,000,000,000 inclusive, persisted once as exact six-decimal atomic units.
 - Settings control for random versus fixed initial wealth, with fixed mode retaining the configurable initial credit.
 - Wallet reset records previous and next atomic balances in the adjustment ledger.
+- Configurable feed parse limit (default 200, ceiling 500) replacing the hardcoded 40-item cap, with source-side truncation detection surfaced in refresh status.
+- Locale-aware amount parsing: thousand separators (comma, period, space, apostrophe), locale-specific decimal separators, and unambiguous rejection of multi-separator input.
+- Cross-tab state synchronization via BroadcastChannel with stale-state detection and a reload action.
+- Static export preview server (`npm start`) replacing the incompatible `next start`.
+- Unified verification entry point (`npm run verify`).
 
 ### Changed
 
 - Fresh wallets now start with a random simulated balance by default instead of exactly 1,000,000,000,000 USD.
 - Existing v2 and legacy wallets are preserved during migration and normalized to fixed mode so upgrades never re-draw or overwrite balances, orders, favorites, transactions, or custom settings.
+- Feed refresh now parses up to 200 items per response (up from 40), retaining all previously imported items.
+- Amount input accepts grouped thousands and locale decimal separators while preserving exact atomic-unit accounting.
 
 ### Fixed
 
 - Post-merge GitHub Pages deployment is dispatched on the default branch after a token merge, instead of using the raw merge SHA.
+- `npm start` no longer fails with "next start" on a static export.
 
 ## 0.2.0-alpha.3
 

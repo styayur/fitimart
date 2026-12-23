@@ -43,9 +43,20 @@ npm test
 npm run typecheck
 npm run lint
 npm run build
+```
+
+或一次运行全部四项：
+
+```powershell
+npm run verify
+```
+
+浏览器验收（需要 Playwright）：
+
+```powershell
 python -m pip install -r scripts/requirements-browser.txt
 python -m playwright install chromium
-python scripts/check_browser.py
+npm run test:browser
 ```
 
 真实服务验收与确定性 fixture 测试分开运行：
@@ -58,12 +69,19 @@ npm run test:live
 
 ### GitHub Pages 子路径
 
-静态导出目录为 `out/`，不要使用 `next start` 预览：
+静态导出目录为 `out/`，本地预览：
+
+```powershell
+npm run build
+npm start
+```
+
+带子路径预览：
 
 ```powershell
 $env:NEXT_PUBLIC_BASE_PATH = "/fitimart"
 npm run build
-python tests/pages-subpath.spec.py
+npm start
 ```
 
 推送到 `main` 后由 Pages 工作流部署。正式地址：<https://styayur.github.io/fitimart/>。
@@ -87,9 +105,9 @@ python tests/pages-subpath.spec.py
 - 公共代理与 MyMemory 不保证可用性、延迟、额度或语言覆盖。
 - 浏览器端无法彻底解决 DNS rebinding；请勿订阅私有端点。
 - 订阅刷新仅在用户操作或标签页可见时运行。
-- alpha 每次刷新最多解析最新 40 条，并保留此前已导入条目。
+- 订阅刷新每次最多解析 200 条，并保留此前已导入条目；源端截断会在刷新状态中提示。
 - 界面目前提供英文与简体中文；内容翻译受 MyMemory 支持范围限制。
-- 没有多标签页交易锁、后端结算权威或真实权益交付。
+- 跨标签页状态同步在支持 BroadcastChannel 的浏览器中可用；没有后端结算权威或真实权益交付。
 - 真实服务验收仅为特定时间点的观察结果，不构成服务承诺。
 
 ## 参与与安全

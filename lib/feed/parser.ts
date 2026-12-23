@@ -20,6 +20,10 @@ export interface ParsedFeed {
   homePageUrl?: string;
   language?: string;
   items: ParsedFeedItem[];
+  /** True when the source contained more items than the parse limit. */
+  truncated: boolean;
+  /** Total items parsed before the limit was applied. */
+  totalParsed: number;
 }
 
 type XmlValue = unknown;
@@ -126,6 +130,8 @@ function parseRss(root: Record<string, unknown>): ParsedFeed {
     homePageUrl: safeHttpUrl(feedLink),
     language,
     items,
+    truncated: false,
+    totalParsed: items.length,
   };
 }
 
@@ -174,6 +180,8 @@ function parseAtom(root: Record<string, unknown>): ParsedFeed {
     homePageUrl,
     language,
     items: entries,
+    truncated: false,
+    totalParsed: entries.length,
   };
 }
 
@@ -222,6 +230,8 @@ function parseJsonFeed(body: string): ParsedFeed {
     homePageUrl: typeof document.home_page_url === "string" ? safeHttpUrl(document.home_page_url) : undefined,
     language,
     items,
+    truncated: false,
+    totalParsed: items.length,
   };
 }
 
@@ -230,14 +240,21 @@ export interface ParseFeedOptions {
   maxItems?: number;
 }
 
+/** Default upper bound on items parsed from a single feed response. */
+export const DEFAULT_PARSE_LIMIT = 200;
+/** Absolute ceiling regardless of caller options. */
+export const MAX_PARSE_LIMIT = 500;
+
 export function parseFeed(body: string, options: ParseFeedOptions = {}): ParsedFeed {
   const trimmed = body.replace(/^\uFEFF/, "").trim();
   if (!trimmed) throw new FeedServiceError("MALFORMED_CONTENT", "The feed response was empty.");
   if (trimmed.length > 6 * 1024 * 1024) throw new FeedServiceError("OVERSIZED", "The feed is larger than the 6 MiB safety limit.");
+  const limit = Math.min(options.maxItems ?? DEFAULT_PARSE_LIMIT, MAX_PARSE_LIMIT);
   if (trimmed.startsWith("{") || /json/i.test(options.contentType ?? "") && !trimmed.startsWith("<")) {
     const jsonFeed = parseJsonFeed(trimmed);
-    jsonFeed.items = jsonFeed.items.slice(0, options.maxItems ?? 200);
-    return jsonFeed;
+    const total = jsonFeed.items.length;
+    const items = jsonFeed.items.slice(0, limit);
+    return { ...jsonFeed, items, truncated: total > limit, totalParsed: total };
   }
   const prologWithoutCdata = trimmed.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   if (/<!doctype|<!entity/i.test(prologWithoutCdata)) {
@@ -255,7 +272,8 @@ export function parseFeed(body: string, options: ParseFeedOptions = {}): ParsedF
     throw new FeedServiceError("INVALID_XML", "The feed XML could not be parsed.");
   }
   const parsed = document.feed ? parseAtom(document) : parseRss(document);
-  parsed.items = parsed.items.slice(0, options.maxItems ?? 200);
-  if (!parsed.items.length) throw new FeedServiceError("INVALID_FEED", "The feed contains no usable items.");
-  return parsed;
+  const total = parsed.items.length;
+  const items = parsed.items.slice(0, limit);
+  if (!items.length) throw new FeedServiceError("INVALID_FEED", "The feed contains no usable items.");
+  return { ...parsed, items, truncated: total > limit, totalParsed: total };
 }

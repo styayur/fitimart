@@ -89,6 +89,8 @@ export interface FeedRefreshState {
   updatedCount: number;
   unchangedCount: number;
   usedCache: boolean;
+  /** True when the source contained more items than the local parse limit. */
+  truncated?: boolean;
 }
 
 export interface ProxySettings {
