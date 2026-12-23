@@ -15,7 +15,7 @@ Turn articles from public feeds into a virtual storefront. Try checkout, inspect
 3. Add a curated or imported item to the bag and complete the simulated checkout.
 4. Inspect the exact receipt, collection, wallet activities, language preference, and economy settings.
 
-A fresh wallet starts with **1,000,000,000,000 USD (10^12)** in virtual credit. Changing the initial-credit setting affects future wallet initialization only. Resetting the current wallet is an explicit, recorded action.
+A fresh wallet starts with a **random simulated balance between 1,000,000 and 1,000,000,000,000 USD**, drawn once with a log-uniform distribution so every wealth order of magnitude is equally likely. The amount is persisted as an exact integer in six-decimal atomic units and is never re-drawn by refresh, language change, or upgrade. Settings can switch to a fixed initial credit; existing wallets, orders, favorites, transactions, and custom settings are preserved. Resetting the current wallet is an explicit, recorded action that stores the previous and new balance.
 
 ## Simulation boundary
 

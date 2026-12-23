@@ -13,11 +13,12 @@
 - cached-response recovery
 - invalid, local, private, and credential-bearing URLs
 - script and HTML sanitization
-- currency parsing/formatting with one-trillion-unit balances
+- currency parsing/formatting with random and one-trillion-unit balances
+- random initial-wealth range, integer atomic units, and log-uniform bucket distribution
 - exact settlement, quantities, insufficient funds, and zero-price items
 - duplicate settlement prevention
 - legacy storage migration
-- initial-credit and explicit wallet-reset behavior
+- random/fixed initial-wealth modes, one-time persistence, migration compatibility, and explicit wallet-reset behavior
 - browser-language resolution and saved override priority
 - translation success, caching, and original-text fallback
 - JSON-safe export/import
@@ -30,13 +31,13 @@ Result on 2026-11-07: **24 tests passed, 0 failed**.
 
 - fresh browser profile
 - browser-language detection and persisted manual override
-- exact `10^12` wallet initialization
+- random initial wallet initialization within 1,000,000–1,000,000,000,000 USD and exact atomic persistence
 - purchase with exact atomic debit
 - gold-coin animation and animated balance
 - receipt download
 - rapid double-click settlement guard
 - collection update and reload persistence
-- initial-credit edit that leaves the current wallet untouched
+- initial-wealth mode edit that leaves the current wallet untouched
 - invalid/private feed URL rejection
 - legacy Mini Market profile migration
 - responsive layouts at 390 px and 768 px

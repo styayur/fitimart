@@ -6,6 +6,10 @@ export const ATOMIC_FACTOR = 10n ** BigInt(ATOMIC_DECIMALS);
 export const MAX_DISPLAY_PRECISION = ATOMIC_DECIMALS;
 export const DEFAULT_INITIAL_CREDIT = "1000000000000";
 export const DEFAULT_INITIAL_CREDIT_ATOMIC = "1000000000000000000";
+export const MIN_RANDOM_INITIAL_CREDIT = "1000000";
+export const MIN_RANDOM_INITIAL_CREDIT_ATOMIC = "1000000000000";
+export const MAX_RANDOM_INITIAL_CREDIT = DEFAULT_INITIAL_CREDIT;
+export const MAX_RANDOM_INITIAL_CREDIT_ATOMIC = DEFAULT_INITIAL_CREDIT_ATOMIC;
 
 const DECIMAL_PATTERN = /^\d+(?:\.\d+)?$/;
 
@@ -31,6 +35,26 @@ export function parseAmountToAtomic(value: string | number): AtomicAmount {
   }
   const paddedFraction = fraction.padEnd(ATOMIC_DECIMALS, "0");
   return (BigInt(whole || "0") * ATOMIC_FACTOR + BigInt(paddedFraction || "0")).toString();
+}
+
+/** Log-uniform integer USD between 1,000,000 and 1,000,000,000,000 inclusive. */
+export function randomInitialCreditAtomic(random: () => number = Math.random): AtomicAmount {
+  const draw = random();
+  if (!Number.isFinite(draw) || draw < 0 || draw >= 1) throw new Error("Invalid random source.");
+  const min = BigInt(MIN_RANDOM_INITIAL_CREDIT);
+  const max = BigInt(MAX_RANDOM_INITIAL_CREDIT);
+  const logMin = Math.log10(Number(min));
+  const logMax = Math.log10(Number(max));
+  const exponent = logMin + draw * (logMax - logMin);
+  const sampled = Math.round(10 ** exponent);
+  if (!Number.isSafeInteger(sampled) || sampled < Number(min) || sampled > Number(max)) {
+    const bounded = Math.min(Number(max), Math.max(Number(min), sampled));
+    if (!Number.isSafeInteger(bounded)) throw new Error("Random initial wealth precision exceeded.");
+    return BigInt(Math.round(bounded)).toString();
+  }
+  const amount = BigInt(sampled);
+  if (amount < min || amount > max) throw new Error("Random initial wealth out of range.");
+  return amount.toString();
 }
 
 export function isValidAtomicAmount(value: unknown): value is AtomicAmount {

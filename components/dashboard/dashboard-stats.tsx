@@ -275,7 +275,7 @@ export function DashboardStats() {
           <div className="orders-list">
             <div className="topup-row">
               <Wallet size={18} />
-              <span>{c("Configured initial credit", "配置的初始额度")}</span>
+              <span>{economy.initialWealthMode === "random" ? c("Random initial wealth mode", "随机初始财富模式") : c("Configured initial credit", "配置的初始额度")}</span>
               <strong>{formatMoney(economy.initialCreditAtomic, economy, language)}</strong>
             </div>
             {walletAdjustments.map((item) => (

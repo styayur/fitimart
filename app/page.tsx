@@ -68,10 +68,12 @@ export default function Home() {
             {c("The capability market is open", "能力市场，今日开市")}
           </span>
           <span>
-            {c(
-              `Starting credit: ${formatMoney(economy.initialCreditAtomic, economy, language)}. A simulated world to explore.`,
-              `初始额度：${formatMoney(economy.initialCreditAtomic, economy, language)}。去探索一个模拟世界。`,
-            )}
+            {economy.initialWealthMode === "random"
+              ? c("Random initial wealth between 1,000,000 and 1,000,000,000,000 USD. A simulated world to explore.", "随机初始财富介于 1,000,000 到 1,000,000,000,000 USD 之间。去探索一个模拟世界。")
+              : c(
+                  `Starting credit: ${formatMoney(economy.initialCreditAtomic, economy, language)}. A simulated world to explore.`,
+                  `初始额度：${formatMoney(economy.initialCreditAtomic, economy, language)}。去探索一个模拟世界。`,
+                )}
           </span>
           <Link href="/dashboard">
             {c("Your wallet", "我的钱包")} <ArrowUpRight size={12} />

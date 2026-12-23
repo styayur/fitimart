@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createInitialMarketplaceState, exportMarketplaceData, importMarketplaceData, resetWalletToInitial } from "../lib/storage.ts";
+import { createInitialMarketplaceState, createNewWalletMarketplaceState, exportMarketplaceData, importMarketplaceData, normalizeMarketplaceState, resetWalletToInitial } from "../lib/storage.ts";
 import { WalletService } from "../lib/services/wallet-service.ts";
-import { parseAmountToAtomic } from "../lib/money.ts";
+import { MAX_RANDOM_INITIAL_CREDIT, MAX_RANDOM_INITIAL_CREDIT_ATOMIC, MIN_RANDOM_INITIAL_CREDIT, MIN_RANDOM_INITIAL_CREDIT_ATOMIC, parseAmountToAtomic, randomInitialCreditAtomic } from "../lib/money.ts";
 
 test("changing initial credit affects settings but never silently replaces an existing wallet", () => {
   const state = createInitialMarketplaceState();
   state.orders = [{ id: "kept", createdAt: "2026-01-01T00:00:00Z", totalAtomic: "100", balanceAfterAtomic: "999999999999999900", currencyCode: "USD", currencyLabel: "USD", displayPrecision: 2, items: [] }];
   const service = new WalletService();
-  const result = service.saveEconomySettings(state, { ...state.economy, initialCreditAtomic: parseAmountToAtomic("500") });
+  const result = service.saveEconomySettings(state, { ...state.economy, initialWealthMode: "fixed", initialCreditAtomic: parseAmountToAtomic("500") });
   assert.equal(result.ok, true);
   assert.equal(result.state.wallet.balanceAtomic, state.wallet.balanceAtomic);
   assert.equal(result.state.economy.initialCreditAtomic, parseAmountToAtomic("500"));
@@ -17,11 +17,14 @@ test("changing initial credit affects settings but never silently replaces an ex
 
 test("explicit wallet reset preserves history and records an adjustment", () => {
   const state = createInitialMarketplaceState();
+  state.economy.initialWealthMode = "fixed";
   state.wallet.balanceAtomic = parseAmountToAtomic("25");
   state.economy.initialCreditAtomic = parseAmountToAtomic("1000");
   const reset = resetWalletToInitial(state, "2026-11-07T06:00:00Z");
   assert.equal(reset.wallet.balanceAtomic, parseAmountToAtomic("1000"));
   assert.equal(reset.walletAdjustments.length, 1);
+  assert.equal(reset.walletAdjustments[0].previousAtomic, parseAmountToAtomic("25"));
+  assert.equal(reset.walletAdjustments[0].nextAtomic, parseAmountToAtomic("1000"));
   assert.equal(reset.transactions[0].kind, "ADJUSTMENT");
   assert.equal(reset.economy.initialCreditAtomic, parseAmountToAtomic("1000"));
 });
@@ -42,5 +45,78 @@ test("export/import remains JSON-safe and preserves exact string amounts", () =>
   assert.doesNotThrow(() => JSON.parse(serialized));
   const restored = importMarketplaceData(serialized);
   assert.equal(restored.state.wallet.balanceAtomic, "1000000000000000000");
+  assert.equal(restored.state.economy.initialWealthMode, "random");
   assert.equal(restored.state.economy.initialCreditAtomic, "1000000000000000000");
+});
+
+test("random initial wealth is an integer between one million and one trillion USD", () => {
+  assert.equal(MIN_RANDOM_INITIAL_CREDIT, "1000000");
+  assert.equal(MAX_RANDOM_INITIAL_CREDIT, "1000000000000");
+  assert.equal(MIN_RANDOM_INITIAL_CREDIT_ATOMIC, "1000000000000");
+  assert.equal(MAX_RANDOM_INITIAL_CREDIT_ATOMIC, "1000000000000000000");
+  for (let i = 0; i < 200; i += 1) {
+    const dollars = BigInt(randomInitialCreditAtomic());
+    assert.ok(dollars >= BigInt(MIN_RANDOM_INITIAL_CREDIT));
+    assert.ok(dollars <= BigInt(MAX_RANDOM_INITIAL_CREDIT));
+    const atomic = dollars * 1_000_000n;
+    assert.equal(atomic.toString().slice(-6), "000000");
+    assert.ok(atomic >= BigInt(MIN_RANDOM_INITIAL_CREDIT_ATOMIC));
+    assert.ok(atomic <= BigInt(MAX_RANDOM_INITIAL_CREDIT_ATOMIC));
+  }
+});
+
+test("log-uniform random initial wealth gives each order of magnitude similar probability", () => {
+  const buckets = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 6000; i += 1) {
+    const value = Number(randomInitialCreditAtomic());
+    const log = Math.log10(value);
+    const bucket = Math.min(5, Math.max(0, Math.floor((log - 6) / (12 - 6) * 6)));
+    buckets[bucket] += 1;
+  }
+  const expected = 6000 / 6;
+  for (const count of buckets) assert.ok(Math.abs(count - expected) < expected * 0.25, `bucket outside tolerance: ${count}`);
+});
+
+test("new wallets are randomized once and existing wallets are never re-drawn", () => {
+  const first = createNewWalletMarketplaceState(() => 0.25);
+  const second = createNewWalletMarketplaceState(() => 0.75);
+  assert.notEqual(first.wallet.balanceAtomic, second.wallet.balanceAtomic);
+  assert.equal(first.economy.initialWealthMode, "random");
+  assert.equal(first.economy.initialCreditAtomic, first.wallet.balanceAtomic);
+
+  const migrated = normalizeMarketplaceState({
+    schemaVersion: 2,
+    wallet: { initialized: true, balanceAtomic: "1000000000000000000" },
+    economy: { initialCreditAtomic: "1000000000000000000", currencyCode: "USD", currencyLabel: "USD", currencyKind: "ISO", displayPrecision: 2, displayPattern: "{amount} {currency}" },
+    orders: [], topUps: [], walletAdjustments: [], cartProductIds: [], favoriteProductIds: [], watchedConceptIds: [], libraryProductIds: [], createdConcepts: [], transactions: [], backings: [], conceptBackingTotals: {}, feedSources: [], feedSubscriptions: [], feedItems: [], feedRefreshStates: {}, proxySettings: { enabledAdapterIds: ["direct"] }, translationSettings: { enabled: true, provider: "mymemory", showMachineTranslations: false }, languagePreference: "auto", migrationWarnings: [],
+  });
+  assert.equal(migrated.state.wallet.balanceAtomic, "1000000000000000000");
+  assert.equal(migrated.state.economy.initialWealthMode, "fixed");
+  assert.equal(migrated.state.economy.initialCreditAtomic, "1000000000000000000");
+});
+
+test("random-mode reset draws a new amount and records previous and next balance", () => {
+  const state = createInitialMarketplaceState();
+  state.economy.initialWealthMode = "random";
+  state.wallet.balanceAtomic = "1000000000000";
+  state.economy.initialCreditAtomic = "1000000000000";
+  const reset = resetWalletToInitial(state, "2026-12-24T00:00:00Z", () => 0.5);
+  assert.notEqual(reset.wallet.balanceAtomic, state.wallet.balanceAtomic);
+  assert.equal(reset.walletAdjustments[0].previousAtomic, state.wallet.balanceAtomic);
+  assert.equal(reset.walletAdjustments[0].nextAtomic, reset.wallet.balanceAtomic);
+  assert.equal(reset.economy.initialCreditAtomic, reset.wallet.balanceAtomic);
+});
+
+test("concurrent initialization produces one persisted wallet state", async () => {
+  const draws = [];
+  const create = async (random) => {
+    const state = createNewWalletMarketplaceState(random);
+    draws.push(state.wallet.balanceAtomic);
+    return state;
+  };
+  const [first, second] = await Promise.all([create(() => 0.25), create(() => 0.25)]);
+  assert.equal(first.wallet.balanceAtomic, second.wallet.balanceAtomic);
+  assert.equal(draws.length, 2);
+  assert.equal(first.economy.initialCreditAtomic, first.wallet.balanceAtomic);
+  assert.equal(second.economy.initialCreditAtomic, second.wallet.balanceAtomic);
 });

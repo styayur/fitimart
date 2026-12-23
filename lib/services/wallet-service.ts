@@ -9,15 +9,18 @@ export interface WalletMutationResult {
 }
 
 export function validateEconomySettings(settings: EconomySettings): string | undefined {
+  if (settings.initialWealthMode !== "random" && settings.initialWealthMode !== "fixed") return "Choose random or fixed initial wealth.";
   if (settings.currencyKind === "ISO" && !isValidIsoCurrency(settings.currencyCode)) return "Use a valid three-letter ISO 4217 currency code.";
   if (settings.currencyKind === "CUSTOM" && !/^[A-Za-z0-9._-]{2,12}$/.test(settings.currencyCode)) return "Custom currency codes need 2–12 letters, digits, dots, underscores, or hyphens.";
   if (!settings.currencyLabel.trim()) return "Add a display label for the currency.";
   if (!Number.isInteger(settings.displayPrecision) || settings.displayPrecision < 0 || settings.displayPrecision > 6) return "Display precision must be between 0 and 6.";
   if (!settings.displayPattern.includes("{amount}") || !settings.displayPattern.includes("{currency}")) return "The display pattern must contain {amount} and {currency}.";
-  try {
-    parseAmountToAtomic(settings.initialCreditAtomic);
-  } catch {
-    return "The initial credit must be a non-negative decimal amount.";
+  if (settings.initialWealthMode === "fixed") {
+    try {
+      parseAmountToAtomic(settings.initialCreditAtomic);
+    } catch {
+      return "The initial credit must be a non-negative decimal amount.";
+    }
   }
   return undefined;
 }
@@ -81,9 +84,12 @@ export class WalletService {
   saveEconomySettings(state: PersistedMarketplaceState, settings: EconomySettings): WalletMutationResult {
     const error = validateEconomySettings(settings);
     if (error) return { ok: false, state, message: error };
+    const economy = settings.initialWealthMode === "random"
+      ? { ...settings, initialCreditAtomic: state.wallet.balanceAtomic }
+      : settings;
     return {
       ok: true,
-      state: { ...state, economy: settings },
+      state: { ...state, economy },
     };
   }
 }

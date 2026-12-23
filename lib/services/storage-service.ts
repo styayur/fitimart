@@ -1,6 +1,6 @@
 import type { PersistedMarketplaceState } from "@/types/marketplace";
 import {
-  createInitialMarketplaceState,
+  createNewWalletMarketplaceState,
   exportMarketplaceData,
   importMarketplaceData,
   readMarketplaceState,
@@ -14,7 +14,7 @@ export class StorageService {
     const committed = writeMarketplaceState(session.db, session.revision, session.state, state, revision);
     return { committed, next: { db: session.db, revision, state } };
   }
-  clearActiveState(session: Awaited<ReturnType<typeof readMarketplaceState>>) { return this.write(session, createInitialMarketplaceState()); }
+  clearActiveState(session: Awaited<ReturnType<typeof readMarketplaceState>>) { return this.write(session, createNewWalletMarketplaceState()); }
   export(state: PersistedMarketplaceState) { return exportMarketplaceData(state); }
   import(raw: string) { return importMarketplaceData(raw); }
 }

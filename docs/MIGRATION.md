@@ -27,6 +27,7 @@
 | concept `demoPrice` | concept `priceAtomic` |
 | concept `backingCredits` | concept `backingAtomic` |
 | no currency settings | default USD, precision 2, display pattern `{amount} {currency}` |
+| no initial-wealth mode | fixed mode with the stored or default initial credit |
 | no feed data | empty versioned feed registry |
 
 ## Preserved data
@@ -41,7 +42,10 @@
 - User-created concepts
 - Concept backings and totals
 - Cart items and quantities
+- Custom initial-credit settings
 - Language preference through the language-specific migration
+
+Wallets created before random initial wealth keep their exact balance and are normalized to fixed mode. Upgrades never re-draw or overwrite existing wallet data.
 
 ## Recovery behavior
 

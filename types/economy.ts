@@ -1,9 +1,12 @@
 export type AtomicAmount = string;
 
 export type CurrencyKind = "ISO" | "CUSTOM";
+export type InitialWealthMode = "random" | "fixed";
 
 export interface EconomySettings {
-  /** Virtual credit applied only when a new wallet is initialized. Stored as atomic units. */
+  /** Initial-wealth mode applied only when a new wallet is initialized. */
+  initialWealthMode: InitialWealthMode;
+  /** Fixed virtual credit applied in fixed mode, or the pinned migrated amount when mode is random. Stored as atomic units. */
   initialCreditAtomic: AtomicAmount;
   currencyCode: string;
   currencyLabel: string;

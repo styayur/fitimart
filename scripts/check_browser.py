@@ -48,8 +48,20 @@ READ = """async () => new Promise((resolve, reject) => {
 })"""
 
 
+def format_money(atomic, economy, locale):
+    value = int(atomic) // ATOMIC
+    fraction = f"{int(atomic) % ATOMIC:06d}"[:economy["displayPrecision"]]
+    grouped = f"{value:,}"
+    amount = f"{grouped}.{fraction}" if fraction else grouped
+    return economy["displayPattern"].replace("{amount}", amount).replace("{currency}", economy["currencyLabel"] or economy["currencyCode"])
+
+
 def wait_market(page, condition):
-    page.wait_for_function("async () => (await (" + READ + ")())?." + condition)
+    expression = condition
+    for field in ("cartProductIds", "orders", "transactions", "wallet", "economy", "favoriteProductIds", "watchedConceptIds", "libraryProductIds", "conceptBackingTotals", "topUps", "backings"):
+        expression = expression.replace(field + "?.", "market." + field + "?.")
+        expression = re.sub(r"\b" + re.escape(field) + r"\b(?!\?)", "market." + field, expression)
+    page.wait_for_function("async () => { const market = await (" + READ + ")(); return market ? (" + expression + ") : false; }")
 
 
 def main():
@@ -71,7 +83,12 @@ def main():
             response = page.goto(origin + "/", wait_until="networkidle")
             assert response.status == 200
             expect(page.get_by_role("heading", level=1)).to_contain_text("Great ideas")
-            expect(page.locator(".wallet-button")).to_contain_text("1,000,000,000,000.00 USD")
+            initial_state = page.evaluate(READ)
+            initial_balance = int(initial_state["wallet"]["balanceAtomic"])
+            assert initial_state["economy"]["initialWealthMode"] == "random", initial_state["economy"]
+            assert 1_000_000 * ATOMIC <= initial_balance <= 10**18, initial_balance
+            assert initial_balance % ATOMIC == 0, initial_balance
+            expect(page.locator(".wallet-button")).to_contain_text(format_money(initial_state["economy"]["initialCreditAtomic"], initial_state["economy"], "en-US"))
             page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
             wait_market(page, "cartProductIds?.length === 1")
             page.goto(origin + "/checkout/", wait_until="networkidle")
@@ -94,10 +111,10 @@ def main():
             state = page.evaluate(READ)
             assert len(state["transactions"]) == 1
             assert state["schemaVersion"] == 2
-            assert state["wallet"]["balanceAtomic"] == str(10**18 - 480 * ATOMIC)
+            assert state["wallet"]["balanceAtomic"] == str(initial_balance - 480 * ATOMIC)
             order = state["orders"][0]
             assert order["totalAtomic"] == str(480 * ATOMIC)
-            assert order["balanceAfterAtomic"] == str(10**18 - 480 * ATOMIC)
+            assert order["balanceAfterAtomic"] == str(initial_balance - 480 * ATOMIC)
             assert order["items"][0]["quantity"] == 1
             assert state["libraryProductIds"] == ["openai-api"]
             with page.expect_download() as download_info:
@@ -120,7 +137,7 @@ def main():
             wait_market(page, "orders.length === 2")
             state2 = page.evaluate(READ)
             assert len(state2["orders"]) == 2
-            assert state2["wallet"]["balanceAtomic"] == str(10**18 - 960 * ATOMIC)
+            assert state2["wallet"]["balanceAtomic"] == str(initial_balance - 960 * ATOMIC)
 
             # Explicit language override persists; auto follows the browser locale on a fresh profile.
             page.select_option('select[aria-label="Language"]', "zh")
@@ -131,15 +148,17 @@ def main():
             stored_preference = page.evaluate("localStorage.getItem('fitimart-language')")
             assert stored_preference == "zh"
 
-            # Initial-credit editing never overwrites the active wallet.
+            # Initial-wealth mode editing never overwrites the active wallet.
             balance_before = page.evaluate(READ)["wallet"]["balanceAtomic"]
             page.goto(origin + "/settings/", wait_until="networkidle")
+            page.get_by_label(re.compile("Initial wealth mode|初始财富模式")).select_option("fixed")
             page.locator('.settings-card input[inputmode="decimal"]').first.fill("500")
-            page.get_by_role("button", name="保存经济设置", exact=True).click()
-            wait_market(page, "economy.initialCreditAtomic === '500000000'")
+            page.get_by_role("button", name=re.compile("保存经济设置|Save economy settings")).click()
+            wait_market(page, "economy?.initialCreditAtomic === '500000000' && economy?.initialWealthMode === 'fixed'")
             state3 = page.evaluate(READ)
             assert state3["wallet"]["balanceAtomic"] == balance_before
             assert state3["economy"]["initialCreditAtomic"] == str(500 * ATOMIC)
+            assert state3["economy"]["initialWealthMode"] == "fixed"
 
             # Feed safety validation works without a network request.
             page.goto(origin + "/feeds/", wait_until="networkidle")
@@ -148,8 +167,8 @@ def main():
             expect(page.locator(".settings-message")).to_contain_text("Localhost")
             assert not remote, remote
             assert not errors, errors
-            report["checks"].append("fresh profile exact purchase, coin animation, receipt, duplicate-click guard")
-            report["checks"].append("browser language detection, manual override persistence, safe initial-credit edit")
+            report["checks"].append("fresh profile exact purchase, coin animation, receipt, duplicate-click guard, random initial wealth")
+            report["checks"].append("browser language detection, manual override persistence, safe initial-wealth edit")
             report["checks"].append("feed URL safety validation without remote calls")
             # Abort after the wallet put. The earlier debit and receipt must remain unchanged.
             page.goto(origin + "/", wait_until="networkidle")
@@ -210,6 +229,8 @@ def main():
             migrated = page2.evaluate(READ)
             assert page2.evaluate("JSON.parse(localStorage.getItem('mini-market-demo-v1'))") == legacy
             assert migrated["wallet"]["balanceAtomic"] == str(12345 * ATOMIC)
+            assert migrated["economy"]["initialWealthMode"] == "fixed"
+            assert migrated["economy"]["initialCreditAtomic"] == "1000000000000000000"
             assert migrated["favoriteProductIds"] == ["openai-api"]
             assert migrated["watchedConceptIds"] == ["universal-memory-api"]
             assert migrated["libraryProductIds"] == ["visual-studio-code"]

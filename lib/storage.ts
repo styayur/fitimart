@@ -8,11 +8,13 @@ import type {
 } from "@/types/marketplace";
 import type { AtomicAmount } from "@/types/economy";
 import {
+  ATOMIC_FACTOR,
   DEFAULT_INITIAL_CREDIT_ATOMIC,
   addAtomic,
   isValidAtomicAmount,
   isValidIsoCurrency,
   parseAmountToAtomic,
+  randomInitialCreditAtomic,
   subtractAtomic,
 } from "./money.ts";
 
@@ -56,6 +58,7 @@ export function createInitialMarketplaceState(): PersistedMarketplaceState {
       balanceAtomic: DEFAULT_INITIAL_CREDIT_ATOMIC,
     },
     economy: {
+      initialWealthMode: "random",
       initialCreditAtomic: DEFAULT_INITIAL_CREDIT_ATOMIC,
       currencyCode: DEFAULT_CURRENCY_CODE,
       currencyLabel: DEFAULT_CURRENCY_CODE,
@@ -89,6 +92,17 @@ export function createInitialMarketplaceState(): PersistedMarketplaceState {
     },
     languagePreference: "auto",
     migrationWarnings: [],
+  };
+}
+
+export function createNewWalletMarketplaceState(random: () => number = Math.random): PersistedMarketplaceState {
+  const state = createInitialMarketplaceState();
+  if (state.economy.initialWealthMode !== "random") return state;
+  const balanceAtomic = (BigInt(randomInitialCreditAtomic(random)) * ATOMIC_FACTOR).toString();
+  return {
+    ...state,
+    wallet: { initialized: true, balanceAtomic },
+    economy: { ...state.economy, initialCreditAtomic: balanceAtomic },
   };
 }
 
@@ -208,6 +222,9 @@ export function normalizeMarketplaceState(input: unknown): NormalizedStateResult
     nestedEconomy?.initialCreditAtomic ?? raw.initialCreditAtomic,
     initial.economy.initialCreditAtomic,
   );
+  const initialWealthMode = nestedEconomy?.initialWealthMode === "fixed" || nestedEconomy?.initialWealthMode === "random"
+    ? nestedEconomy.initialWealthMode
+    : "fixed";
   const orders = Array.isArray(raw.orders)
     ? raw.orders.map((entry) => normalizeOrder(entry, (message) => warnings.push(message))).filter((entry): entry is MarketOrder => Boolean(entry))
     : [];
@@ -273,7 +290,8 @@ export function normalizeMarketplaceState(input: unknown): NormalizedStateResult
   const requestedPattern = typeof nestedEconomy?.displayPattern === "string" ? nestedEconomy.displayPattern : initial.economy.displayPattern;
   const economy = {
     ...initial.economy,
-    initialCreditAtomic,
+    initialWealthMode,
+    initialCreditAtomic: initialWealthMode === "random" ? balanceAtomic : initialCreditAtomic,
     currencyKind: requestedCurrencyKind,
     currencyCode: safeCurrencyCode,
     currencyLabel: typeof nestedEconomy?.currencyLabel === "string" && nestedEconomy.currencyLabel.trim() ? nestedEconomy.currencyLabel.trim() : safeCurrencyCode,
@@ -319,6 +337,7 @@ function validateState(state: PersistedMarketplaceState) {
   const template = createInitialMarketplaceState();
   if (state.schemaVersion !== 2 || !isValidAtomicAmount(state.wallet?.balanceAtomic) ||
       !isValidAtomicAmount(state.economy?.initialCreditAtomic) ||
+      (state.economy?.initialWealthMode !== "random" && state.economy?.initialWealthMode !== "fixed") ||
       fields.some(key => state[key] == null || typeof state[key] !== typeof template[key] ||
         Array.isArray(state[key]) !== Array.isArray(template[key])) ||
       state.orders.some(order => !isValidAtomicAmount(order.totalAtomic) || !Array.isArray(order.items)) ||
@@ -326,6 +345,10 @@ function validateState(state: PersistedMarketplaceState) {
     throw Error("Damaged marketplace data. Original retained.");
   }
   return state;
+}
+
+function hasLegacyState() {
+  return localStorage.getItem(MARKETPLACE_STORAGE_KEY) !== null || localStorage.getItem(LEGACY_MARKETPLACE_STORAGE_KEY) !== null;
 }
 
 function legacyState() {
@@ -408,7 +431,7 @@ async function initializeMarketplace() {
   try {
     const stored = await snapshot(db);
     if (stored && stored.prepared === undefined) return { db, state: stored.state, revision: stored.revision };
-    const state = legacyState();
+    const state = stored || hasLegacyState() ? legacyState() : createNewWalletMarketplaceState();
     const revision = stored?.revision ?? crypto.randomUUID();
     // An object revision is unreadable to v1 clients until independent verification.
     if (!stored) await writeMarketplaceState(db, undefined, undefined, state, revision);
@@ -464,12 +487,13 @@ export function importMarketplaceData(raw: string): NormalizedStateResult {
   }
 }
 
-export function resetWalletToInitial(state: PersistedMarketplaceState, createdAt: string): PersistedMarketplaceState {
-  const next = state.economy.initialCreditAtomic;
+export function resetWalletToInitial(state: PersistedMarketplaceState, createdAt: string, random: () => number = Math.random): PersistedMarketplaceState {
+  const next = state.economy.initialWealthMode === "random" ? randomInitialCreditAtomic(random) : state.economy.initialCreditAtomic;
   if (next === state.wallet.balanceAtomic) return state;
   return {
     ...state,
     wallet: { initialized: true, balanceAtomic: next },
+    economy: { ...state.economy, initialCreditAtomic: next },
     walletAdjustments: [{
       id: `adjustment-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       previousAtomic: state.wallet.balanceAtomic,
