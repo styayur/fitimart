@@ -35,12 +35,20 @@ h3 {
   border-radius: 9px;
   min-height: 42px;
   font-size: 12px;
+  transition: background 180ms ease, border-color 180ms ease, transform 120ms ease;
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .button-primary {
   background: #173f49;
   border-color: #173f49;
 }
-.button-primary:hover {
+.button-primary:hover:not(:disabled) {
   background: #235965;
   border-color: #235965;
 }
@@ -555,6 +563,7 @@ h3 {
 .shop-product:hover {
   border-color: #b7cdc5;
   box-shadow: 0 8px 22px #193d4509;
+  transform: translateY(-2px);
 }
 .product-stage {
   height: 163px;
@@ -2508,6 +2517,20 @@ html[data-language="zh"] .english-break {
   .language-toggle select { max-width: 82px; font-size: 9px; }
   .feed-page { padding-top: 30px; }
 }
+
+/* Accessibility: focus-visible states for keyboard navigation */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .coin-burst { display: none; }
   .spin { animation: none; }
