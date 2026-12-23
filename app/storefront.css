@@ -2416,6 +2416,9 @@ html[data-language="zh"] .english-break {
 .feed-intro-grid .lead { margin-top: 22px; max-width: 760px; }
 .feed-policy-note { margin-top: 20px; display: flex; align-items: start; gap: 8px; color: var(--muted); font-size: 11px; line-height: 1.65; }
 .feed-policy-note svg { flex-shrink: 0; }
+.feed-health-summary { margin-top: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.feed-health-summary .badge-warning { font-size: 9px; }
+.feed-section-actions { display: flex; align-items: center; gap: 10px; }
 .feed-add-card { padding: 24px; display: grid; gap: 2px; }
 .feed-add-card h2 { margin-bottom: 14px; font-size: 25px; letter-spacing: -.04em; }
 .feed-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

@@ -162,9 +162,12 @@ export function FeedManager() {
   const {
     hydrated,
     feedSubscriptions,
+    feedItems,
+    feedRefreshStates,
     proxySettings,
     saveProxySettings,
     addFeed,
+    refreshFeed,
     clearAllFeedCache,
     migrationWarnings,
   } = useMarketplace();
@@ -176,6 +179,7 @@ export function FeedManager() {
   const [price, setPrice] = useState("25");
   const [interval, setIntervalMinutes] = useState("60");
   const [adding, setAdding] = useState(false);
+  const [refreshingAll, setRefreshingAll] = useState(false);
   const [message, setMessage] = useState("");
   const [proxyIds, setProxyIds] = useState<ProxyAdapterId[]>(proxySettings.enabledAdapterIds);
   const [customEnabled, setCustomEnabled] = useState(proxySettings.customAdapter?.enabled ?? false);
@@ -214,7 +218,29 @@ export function FeedManager() {
     setMessage(t("feeds.proxySaved"));
   };
 
+  const refreshAllDue = async () => {
+    setRefreshingAll(true);
+    setMessage("");
+    let refreshed = 0;
+    for (const subscription of feedSubscriptions) {
+      if (!subscription.enabled) continue;
+      const state = feedRefreshStates[subscription.id];
+      const now = new Date();
+      const isDue = !state?.lastSuccessAt || (state.nextAttemptAt && new Date(state.nextAttemptAt) <= now) || (state.lastSuccessAt && new Date(state.lastSuccessAt).getTime() + subscription.refreshIntervalMinutes * 60_000 <= now.getTime());
+      if (isDue) {
+        await refreshFeed(subscription.id, false);
+        refreshed += 1;
+      }
+    }
+    setMessage(refreshed > 0 ? c(`Refreshed ${refreshed} feed${refreshed === 1 ? "" : "s"}.`, `已刷新 ${refreshed} 个订阅源。`) : c("No feeds are due for refresh.", "没有订阅源需要刷新。"));
+    setRefreshingAll(false);
+  };
+
   if (!hydrated) return <div className="skeleton" style={{ height: 620 }} />;
+
+  const totalItems = feedSubscriptions.reduce((sum, sub) => sum + feedItems.filter((item) => item.subscriptionId === sub.id).length, 0);
+  const activeFeeds = feedSubscriptions.filter((sub) => sub.enabled).length;
+  const errorFeeds = Object.values(feedRefreshStates).filter((state) => state.status === "ERROR" || state.status === "BACKOFF").length;
 
   return (
     <div className="feed-manager">
@@ -223,6 +249,11 @@ export function FeedManager() {
           <span className="section-overline">{t("feeds.eyebrow")}</span>
           <h1 className="page-title">{t("feeds.title")}</h1>
           <p className="lead">{t("feeds.description")}</p>
+          <div className="feed-health-summary">
+            <span>{c(`${activeFeeds} active`, `${activeFeeds} 个活跃`)} / {feedSubscriptions.length}</span>
+            <span>{c(`${totalItems} items`, `${totalItems} 个条目`)}</span>
+            {errorFeeds > 0 && <span className="badge badge-warning">{c(`${errorFeeds} with errors`, `${errorFeeds} 个有错误`)}</span>}
+          </div>
           <p className="feed-policy-note"><ShieldAlert size={15} /> {t("feeds.refreshPolicy")}</p>
         </div>
         <form className="card feed-add-card" onSubmit={submit}>
@@ -255,7 +286,17 @@ export function FeedManager() {
       {migrationWarnings.length > 0 && <div className="migration-warning"><AlertTriangle size={16} /><div><strong>{t("settings.migrationWarnings")}</strong><ul>{migrationWarnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div></div>}
 
       <section className="feed-subscriptions-section">
-        <div className="shop-section-heading"><div><span className="section-overline">{c("Subscriptions", "订阅")}</span><h2>{t("feeds.manageTitle")}</h2></div><span className="badge">{feedSubscriptions.length}</span></div>
+        <div className="shop-section-heading">
+          <div><span className="section-overline">{c("Subscriptions", "订阅")}</span><h2>{t("feeds.manageTitle")}</h2></div>
+          <div className="feed-section-actions">
+            <span className="badge">{feedSubscriptions.length}</span>
+            {feedSubscriptions.length > 0 && (
+              <button className="button button-sm" type="button" disabled={refreshingAll} onClick={refreshAllDue}>
+                <RefreshCw size={13} className={refreshingAll ? "spin" : undefined} /> {refreshingAll ? c("Refreshing…", "刷新中…") : c("Refresh all due", "刷新全部到期")}
+              </button>
+            )}
+          </div>
+        </div>
         {feedSubscriptions.length ? (
           <div className="feed-subscription-list">{feedSubscriptions.map((subscription) => <SubscriptionCard subscription={subscription} key={subscription.id} />)}</div>
         ) : (
