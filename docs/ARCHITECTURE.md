@@ -66,7 +66,7 @@ Raw feed responses and translation cache entries live in IndexedDB. The market d
 5. Only a successful result renders the coin animation and balance animation.
 6. Receipt download uses the order snapshot and exact atomic values.
 
-The lock is scoped to one browser tab. It is not an inter-tab transaction authority.
+The settlement lock is scoped to one browser tab. Cross-tab state synchronization uses BroadcastChannel where available to detect when another tab has changed the market revision; the stale tab is notified and can reload before retrying. This is not a distributed transaction authority.
 
 ## Feed refresh policy
 
@@ -74,6 +74,7 @@ The lock is scoped to one browser tab. It is not an inter-tab transaction author
 - Due feeds are checked at most two at a time while an app tab is visible.
 - The browser checks every minute; a feed's configured interval is at least 15 minutes.
 - No refresh runs while the browser is closed.
+- Each refresh parses up to 200 items (ceiling 500); source-side truncation is reported in the refresh status.
 - Failures use exponential backoff and remain visible in the feed status.
 - Cached content is attempted when live providers fail.
 

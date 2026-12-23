@@ -26,8 +26,7 @@ Existing wallets are preserved during migration. A wallet initialized before ran
 - Every persisted monetary amount is a non-negative integer string.
 - Internal arithmetic uses `BigInt`.
 - BigInt is never passed to `JSON.stringify`; `.toString()` is applied at every persistence boundary.
-- Input is parsed from decimal strings with `parseAmountToAtomic`.
-- More than six decimal places, exponent notation, grouping separators, and negative user input are rejected.
+- Input is parsed from decimal strings with `parseAmountToAtomic`, which accepts locale-aware thousand separators (comma, period, space, apostrophe) and locale-specific decimal separators. Multi-separator ambiguity and exponent/hex/binary/octal notation are rejected.
 
 Examples:
 

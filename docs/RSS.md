@@ -26,7 +26,7 @@ A stable item key is derived from the canonical feed URL plus, in order of prefe
 2. Canonical original item URL.
 3. A deterministic hash of title, date, and available content.
 
-The same item keeps the same feed-item ID and product ID across refreshes. Previously imported entries remain locally available when they disappear from a publisher's current feed. The alpha import surface parses at most the newest 40 entries per refresh; raw feed responses are still cached in IndexedDB.
+The same item keeps the same feed-item ID and product ID across refreshes. Previously imported entries remain locally available when they disappear from a publisher's current feed. Each refresh parses up to 200 items (ceiling 500); source-side truncation is reported in the refresh status. Raw feed responses are still cached in IndexedDB.
 
 ## Refresh policy
 

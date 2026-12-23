@@ -1,16 +1,19 @@
 {
   "name": "fitimart",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0-alpha.4",
   "license": "MPL-2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/serve-static.mjs",
+    "preview": "node scripts/serve-static.mjs",
     "lint": "eslint",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "test:live": "python tests/live-feeds.spec.py"
+    "test:live": "python tests/live-feeds.spec.py",
+    "test:browser": "python scripts/check_browser.py",
+    "verify": "npm test && npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "fast-xml-parser": "^5.12.1",

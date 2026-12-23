@@ -27,6 +27,7 @@ import { walletService } from "@/lib/services/wallet-service";
 import { catalogService } from "@/lib/catalog-service";
 import { FeedService, type AddFeedInput } from "@/lib/feed/feed-service";
 import { translationService } from "@/lib/translation/translation-service";
+import { TabSync } from "@/lib/tab-sync";
 import type {
   Concept,
   ConceptBacking,
@@ -94,6 +95,8 @@ interface MarketplaceContextValue {
   getBackingTotal: (conceptId: string) => AtomicAmount;
   getConcept: (id: string) => Concept | undefined;
   resetDemo: () => void;
+  stale: boolean;
+  reloadState: () => Promise<ActionResult>;
   dismissToast: (id: string) => void;
   notify: (message: string, kind?: Toast["kind"]) => void;
   updateEconomy: (settings: EconomySettings) => Promise<ActionResult>;
@@ -140,7 +143,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     active.current = next;
     stateRef.current = value;
     return committed.then(() => {
-      if (active.current) renderState(value);
+      if (active.current) {
+        renderState(value);
+        tabSyncRef.current?.broadcast(next.revision);
+      }
       return true;
     }).catch((error: Error) => {
       if (active.current) failStorage(error);
@@ -151,6 +157,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const [toasts, setToasts] = useState<Toast[]>([]);
   const settlementLockRef = useRef(false);
   const refreshingFeedsRef = useRef(new Set<string>());
+  const [stale, setStale] = useState(false);
+  const tabSyncRef = useRef<TabSync | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,9 +168,24 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       stateRef.current = stored.state;
       renderState(stored.state);
       if (stored.state.languagePreference !== "auto" && preference === "auto") setPreference(stored.state.languagePreference);
+      const tabSync = new TabSync();
+      tabSyncRef.current = tabSync;
+      if (tabSync.supported) {
+        tabSync.onStateChange((message) => {
+          if (active.current && message.revision !== active.current.revision) {
+            setStale(true);
+          }
+        });
+      }
       setHydrated(true);
     }).catch(error => { if (!cancelled) failStorage(error); });
-    return () => { cancelled = true; active.current?.db.close(); active.current = null; };
+    return () => {
+      cancelled = true;
+      tabSyncRef.current?.close();
+      tabSyncRef.current = null;
+      active.current?.db.close();
+      active.current = null;
+    };
     // Hydrate once per mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -341,10 +364,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         notify(result.error.message, "error");
         return { ok: false, message: result.error.message, refreshState: result.status };
       }
+      const truncationNote = result.status.truncated
+        ? copy(" The source had more items than the local limit.", " 源端条目超过本地解析上限。")
+        : "";
       notify(
         result.status.usedCache
           ? copy("Live refresh failed; cached feed content was recovered.", "实时刷新失败，已恢复缓存内容。")
-          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。`),
+          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.${truncationNote}`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。${truncationNote}`),
         result.status.usedCache ? "info" : "success",
       );
       return { ok: true, message: copy("Feed refreshed.", "订阅源已刷新。"), refreshState: result.status };
@@ -452,6 +478,25 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     notify(copy("All local marketplace data was reset.", "所有本地市场数据已重置。"), "info");
   };
 
+  const reloadState = async (): Promise<ActionResult> => {
+    if (!hydrated) return { ok: false, message: copy("Still loading.", "仍在载入。") };
+    try {
+      active.current?.db.close();
+      active.current = null;
+      const stored = await readMarketplaceState();
+      active.current = stored;
+      stateRef.current = stored.state;
+      renderState(stored.state);
+      setStale(false);
+      tabSyncRef.current?.broadcast(stored.revision);
+      notify(copy("Market data reloaded.", "市场数据已重新载入。"));
+      return { ok: true, message: copy("Reloaded.", "已重新载入。") };
+    } catch (error) {
+      failStorage(error instanceof Error ? error : Error("Reload failed."));
+      return { ok: false, message: copy("Reload failed.", "重新载入失败。") };
+    }
+  };
+
   const dismissToast = (id: string) => setToasts((current) => current.filter((toast) => toast.id !== id));
 
   const value: MarketplaceContextValue = {
@@ -495,6 +540,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     getBackingTotal,
     getConcept,
     resetDemo,
+    stale,
+    reloadState,
     dismissToast,
     notify,
     updateEconomy,
@@ -515,6 +562,15 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   return (
     <MarketplaceContext.Provider value={value}>
       {storageError && <p role="alert" className="settings-message">{storageError}</p>}
+      {stale && (
+        <div role="alert" className="settings-message" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <Info size={17} />
+          <span>{copy("Market data changed in another tab. Reload to sync.", "其他标签页修改了市场数据，请重新载入以同步。")}</span>
+          <button type="button" className="button button-primary" onClick={reloadState} style={{ marginLeft: "auto" }}>
+            {copy("Reload", "重新载入")}
+          </button>
+        </div>
+      )}
       {children}
       <div className="toast-region" aria-live="polite" aria-atomic="false">
         {toasts.map((toast) => (
