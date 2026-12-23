@@ -11,6 +11,7 @@ import {
 import { settleOrder, quantityFor } from "../lib/commerce.ts";
 
 const usd = {
+  initialWealthMode: "fixed",
   initialCreditAtomic: "1000000000000000000",
   currencyCode: "USD",
   currencyLabel: "USD",

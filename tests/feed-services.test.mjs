@@ -160,6 +160,7 @@ test("legacy Mini Market storage migrates balances, orders, favorites, concepts,
   const result = normalizeMarketplaceState(legacy);
   assert.equal(result.migrated, true);
   assert.equal(result.state.wallet.balanceAtomic, "10000000000");
+  assert.equal(result.state.economy.initialWealthMode, "fixed");
   assert.equal(result.state.economy.initialCreditAtomic, "1000000000000000000");
   assert.equal(result.state.orders[0].totalAtomic, "480000000");
   assert.equal(result.state.orders[0].balanceAfterAtomic, "9520000000");

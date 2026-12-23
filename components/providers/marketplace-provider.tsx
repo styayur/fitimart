@@ -13,6 +13,7 @@ import { concepts as seedConcepts } from "@/data/concepts";
 import { products as curatedProducts } from "@/data/products";
 import {
   createInitialMarketplaceState,
+  createNewWalletMarketplaceState,
   exportMarketplaceData,
   importMarketplaceData,
   readMarketplaceState,
@@ -288,8 +289,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const resetWallet = async (): Promise<ActionResult> => {
+    const previous = stateRef.current.wallet.balanceAtomic;
     if (!await setState((current) => resetWalletToInitial(current, new Date().toISOString()))) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
-    notify(copy("Wallet reset to the configured initial credit. History was preserved.", "钱包已重置为配置的初始额度，历史记录已保留。"));
+    const next = stateRef.current.wallet.balanceAtomic;
+    notify(copy(`Wallet reset from ${previous} to ${next} atomic units. History was preserved.`, `钱包余额已从 ${previous} 调整为 ${next} 原子单位，历史记录已保留。`));
     return { ok: true, message: copy("Wallet reset.", "钱包已重置。") };
   };
 
@@ -443,7 +446,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const resetDemo = async () => {
-    if (!await setState(createInitialMarketplaceState())) return;
+    if (!await setState(createNewWalletMarketplaceState())) return;
     void clearAllFeedCache();
     void translationService.clearCache();
     notify(copy("All local marketplace data was reset.", "所有本地市场数据已重置。"), "info");

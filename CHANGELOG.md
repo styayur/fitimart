@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Random initial wealth mode for new wallets: a log-uniform integer USD amount between 1,000,000 and 1,000,000,000,000 inclusive, persisted once as exact six-decimal atomic units.
+- Settings control for random versus fixed initial wealth, with fixed mode retaining the configurable initial credit.
+- Wallet reset records previous and next atomic balances in the adjustment ledger.
+
+### Changed
+
+- Fresh wallets now start with a random simulated balance by default instead of exactly 1,000,000,000,000 USD.
+- Existing v2 and legacy wallets are preserved during migration and normalized to fixed mode so upgrades never re-draw or overwrite balances, orders, favorites, transactions, or custom settings.
+
+### Fixed
+
+- Post-merge GitHub Pages deployment is dispatched on the default branch after a token merge, instead of using the raw merge SHA.
+
 ## 0.2.0-alpha.3
 
 Verify committed market fields against the original before activating a migrated revision. A restart must repeat interrupted verification. Extend checkout coverage for quota recovery and 33-digit atomic balances. Simulation only.
@@ -9,12 +26,6 @@ Verify committed market fields against the original before activating a migrated
 Migrate the simulated market into IndexedDB and reject stale purchases. Both legacy storage sources remain available for recovery.
 
 All notable changes are documented here. Fitimart is an experimental simulation project and does not follow a stable API or financial-data guarantee.
-
-## [Unreleased]
-
-### Fixed
-
-- Post-merge GitHub Pages deployment is dispatched on the default branch after a token merge, instead of using the raw merge SHA.
 
 ## [0.2.0-alpha.1] — 2026-11-07
 

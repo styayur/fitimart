@@ -2,19 +2,22 @@
 
 Fitimart is a simulation. Virtual credit has no cash value, is not convertible, and does not represent a real financial claim.
 
-## Default initial credit
+## Initial wealth modes
+
+New wallets use one of two modes:
+
+- **Random (default):** an integer USD amount between `1,000,000` and `1,000,000,000,000` inclusive.
+- **Fixed:** the user-configured initial credit.
+
+Random mode is log-uniform:
 
 ```text
-1,000,000,000,000 USD
+P(amount <= x) = log(x / 1,000,000) / log(1,000,000,000,000 / 1,000,000)
 ```
 
-This is exactly ten to the twelfth power. The implementation stores:
+This gives each wealth order of magnitude the same probability. The drawn amount is an integer USD value and is persisted as exact six-decimal atomic units using the existing BigInt string representation. It is generated once when a new wallet is initialized and is never re-drawn by refresh, reopening the page, changing language, or upgrading.
 
-```text
-1,000,000,000,000,000,000 atomic units
-```
-
-as the decimal string `"1000000000000000000"`.
+Existing wallets are preserved during migration. A wallet initialized before random mode keeps its exact balance and is treated as fixed so upgrades cannot overwrite user data.
 
 ## Atomic representation
 
@@ -52,7 +55,8 @@ Examples:
 
 Users can configure:
 
-- Initial credit for newly initialized wallets.
+- Random or fixed initial wealth mode for newly initialized wallets.
+- Fixed initial credit used in fixed mode.
 - ISO 4217 currency code or a custom virtual unit.
 - Display label.
 - Display precision from 0 to 6 decimal places.
@@ -62,20 +66,21 @@ Display precision rounds only the presented amount. Accounting remains exact at 
 
 Changing the currency code, label, precision, or pattern is display-only. It does not convert the wallet balance, historical orders, product prices, or backing totals.
 
-## Initial credit and reset behavior
+## Initial wealth and reset behavior
 
-- Editing initial credit changes the value used by a future new wallet.
-- Editing initial credit does not overwrite an existing wallet.
-- **Reset wallet to initial credit** is a separate explicit action.
+- Switching modes or editing fixed initial credit changes the value used by a future new wallet.
+- Editing settings does not overwrite an existing wallet.
+- **Reset wallet to initial wealth** is a separate explicit action.
+- In random mode, reset draws a new log-uniform amount.
 - Reset preserves orders, transactions, favorites, concepts, collections, and backings.
-- Reset records both a wallet adjustment and an `ADJUSTMENT` transaction.
+- Reset records both a wallet adjustment with previous and next atomic balances and an `ADJUSTMENT` transaction.
 
 ## Serialization and migration
 
-Legacy numeric Mini Market amounts are converted to six-decimal atomic strings on migration. Existing decimal major-unit values are preserved exactly when representable at six decimals.
+Legacy numeric Mini Market amounts are converted to six-decimal atomic strings on migration. Existing decimal major-unit values are preserved exactly when representable at six decimals. Wallets migrated from a build without initial-wealth mode keep their exact balance and are normalized to fixed mode, so an upgrade never re-draws or overwrites existing user data.
 
 Export files contain strings only and can be imported again without a BigInt serialization step.
 
 ## Validated behavior
 
-Automated tests cover one-trillion-unit initialization, exact addition/subtraction, multiplication by quantity, display rounding, custom patterns, large balances, insufficient funds, zero-price purchases, duplicate settlement, initial-credit edits, and explicit wallet reset.
+Automated tests cover random-range bounds, integer atomic units, log-uniform bucket distribution, one-time persistence, migration compatibility for existing balances and custom settings, exact addition/subtraction, multiplication by quantity, display rounding, custom patterns, large balances, insufficient funds, zero-price purchases, mode edits, and explicit wallet reset with recorded balance changes.

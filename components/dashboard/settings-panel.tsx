@@ -7,7 +7,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { formatMoney } from "@/lib/format";
 import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
 import { translationService } from "@/lib/translation/translation-service";
-import type { CurrencyKind, EconomySettings } from "@/types/economy";
+import type { CurrencyKind, EconomySettings, InitialWealthMode } from "@/types/economy";
 
 function majorAmountForInput(atomic: string) {
   return atomicToDecimalString(atomic).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
@@ -34,6 +34,7 @@ export function SettingsPanel() {
   } = useMarketplace();
   const { language, t, setPreference, preference } = useLanguage();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
+  const [initialWealthMode, setInitialWealthMode] = useState<InitialWealthMode>(economy.initialWealthMode);
   const [initialCredit, setInitialCredit] = useState(majorAmountForInput(economy.initialCreditAtomic));
   const [currencyKind, setCurrencyKind] = useState<CurrencyKind>(economy.currencyKind);
   const [currencyCode, setCurrencyCode] = useState(economy.currencyCode);
@@ -53,7 +54,8 @@ export function SettingsPanel() {
   const saveEconomy = async () => {
     try {
       const settings: EconomySettings = {
-        initialCreditAtomic: parseAmountToAtomic(initialCredit),
+        initialWealthMode,
+        initialCreditAtomic: initialWealthMode === "fixed" ? parseAmountToAtomic(initialCredit) : economy.initialCreditAtomic,
         currencyKind,
         currencyCode: currencyKind === "ISO" ? currencyCode.trim().toUpperCase() : currencyCode.trim(),
         currencyLabel: currencyLabel.trim() || currencyCode.trim(),
@@ -105,7 +107,8 @@ export function SettingsPanel() {
         <h2>{c("Configure the simulation.", "配置这套模拟经济。")}</h2>
         <p>{t("settings.economyDescription")}</p>
         <div className="settings-fields">
-          <label className="form-field"><span>{t("settings.initialCredit")}</span><input className="form-input" inputMode="decimal" value={initialCredit} onChange={(event) => setInitialCredit(event.target.value)} /><span className="form-hint">{t("settings.initialCreditHint")}</span></label>
+          <label className="form-field"><span>{t("settings.initialWealthMode")}</span><select className="form-select" value={initialWealthMode} onChange={(event) => setInitialWealthMode(event.target.value as InitialWealthMode)}><option value="random">{t("settings.initialWealthRandom")}</option><option value="fixed">{t("settings.initialWealthFixed")}</option></select><span className="form-hint">{t("settings.initialWealthHint")}</span></label>
+          {initialWealthMode === "fixed" && <label className="form-field"><span>{t("settings.initialCredit")}</span><input className="form-input" inputMode="decimal" value={initialCredit} onChange={(event) => setInitialCredit(event.target.value)} /><span className="form-hint">{t("settings.initialCreditHint")}</span></label>}
           <label className="form-field"><span>{t("settings.currencyKind")}</span><select className="form-select" value={currencyKind} onChange={(event) => { const value = event.target.value as CurrencyKind; setCurrencyKind(value); if (value === "ISO" && currencyCode.length !== 3) setCurrencyCode("USD"); }}><option value="ISO">{t("settings.isoCurrency")}</option><option value="CUSTOM">{t("settings.customCurrency")}</option></select></label>
           <div className="settings-field-row">
             <label className="form-field"><span>{t("settings.currencyCode")}</span><input className="form-input" value={currencyCode} maxLength={12} onChange={(event) => setCurrencyCode(event.target.value)} /></label>
@@ -121,7 +124,7 @@ export function SettingsPanel() {
           <button className="button button-primary" type="button" onClick={saveEconomy}>{t("settings.saveEconomy")}</button>
           <button className="button" type="button" onClick={async () => { if (window.confirm(t("settings.resetWalletHint"))) { const result = await resetWallet(); showMessage(result.message); } }}><RotateCcw size={14} /> {t("settings.resetWallet")}</button>
         </div>
-        <p className="form-hint">{t("settings.resetWalletHint")}</p>
+        <p className="form-hint">{initialWealthMode === "random" ? t("settings.resetWalletRandomHint") : t("settings.resetWalletHint")}</p>
       </section>
 
       <section className="card settings-card">
