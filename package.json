@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test:live": "python tests/live-feeds.spec.py",
     "test:browser": "python scripts/check_browser.py",
+    "test:a11y": "python scripts/check_a11y.py",
     "check:version": "node scripts/check-version.mjs",
     "verify": "npm run check:version && npm test && npm run typecheck && npm run lint && npm run build",
     "verify:full": "npm run verify && npm run test:browser"

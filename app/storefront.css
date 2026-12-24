@@ -2,7 +2,7 @@
 :root {
   --background: #fafcfd;
   --foreground: #173b46;
-  --muted: #73838a;
+  --muted: #626f75;
   --muted-strong: #566d76;
   --surface: #ffffff;
   --surface-raised: #ffffff;
@@ -60,6 +60,11 @@ h3 {
   font-family: inherit;
   text-transform: none;
   letter-spacing: 0.02em;
+}
+/* Breadcrumb links sit in an 11px row; vertical padding enlarges the touch
+   target without shifting layout because inline padding escapes the line box. */
+.eyebrow a {
+  padding-block: 7px;
 }
 .page-title {
   font-size: clamp(2.4rem, 4.6vw, 4rem);
@@ -172,7 +177,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   min-height: 36px;
-  color: #56776f;
+  color: #52726a;
   font-size: 10px;
   gap: 18px;
 }
@@ -202,7 +207,7 @@ h3 {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: #608078;
+  color: #597770;
   font-size: 11px;
   margin-bottom: 23px;
 }
@@ -222,7 +227,7 @@ h3 {
   max-width: 390px;
   font-size: 13px;
   line-height: 1.85;
-  color: #6c7e86;
+  color: #62737a;
   margin-top: 24px;
 }
 .shop-hero-actions {
@@ -236,13 +241,14 @@ h3 {
   gap: 6px;
   align-items: center;
   font-size: 12px;
+  min-height: 24px;
 }
 .hero-footnote {
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 9px;
-  color: #85918f;
+  color: #6a7472;
   margin-top: 22px;
 }
 .token-scene {
@@ -470,7 +476,7 @@ h3 {
 .section-overline {
   display: block;
   font-size: 10px;
-  color: #6d8a81;
+  color: #587068;
   margin-bottom: 10px;
 }
 .shop-section-heading h2,
@@ -487,6 +493,7 @@ h3 {
   align-items: center;
   font-size: 11px;
   flex-shrink: 0;
+  min-height: 24px;
 }
 .department-bar {
   display: flex;
@@ -510,7 +517,7 @@ h3 {
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #74868c;
+  color: #65757a;
   font-size: 10px;
   padding: 10px 12px;
   white-space: nowrap;
@@ -529,6 +536,7 @@ h3 {
   color: var(--muted-strong);
   font-size: 10px;
   max-width: 155px;
+  min-height: 24px;
 }
 .shop-product-grid {
   display: grid;
@@ -561,15 +569,15 @@ h3 {
 }
 .stage-blue {
   background: #eaf0f8;
-  color: #5a7393;
+  color: #556c8a;
 }
 .stage-peach {
   background: #f5efe9;
-  color: #987457;
+  color: #84654c;
 }
 .stage-lavender {
   background: #efedf6;
-  color: #81739b;
+  color: #706487;
 }
 .product-stage-link {
   position: absolute;
@@ -737,7 +745,7 @@ h3 {
 }
 .collection-banner p {
   font-size: 11px;
-  color: #7b8d92;
+  color: #606e72;
   margin-top: 9px;
 }
 .collection-visual {
@@ -781,7 +789,7 @@ h3 {
 }
 .shelf-intro {
   font-size: 12px;
-  color: #7d8c93;
+  color: #68747a;
   line-height: 1.7;
   max-width: 640px;
   margin-top: -10px;
@@ -816,7 +824,7 @@ h3 {
   text-transform: none;
   border: 0;
   background: #ffffffa8;
-  color: #7a77a1;
+  color: #6f6c93;
   font-size: 9px;
 }
 .concept-art {
@@ -835,7 +843,7 @@ h3 {
 }
 .future-teaser p {
   font-size: 11px;
-  color: #828998;
+  color: #5f6675;
   line-height: 1.7;
   margin: 10px 0 20px;
 }
@@ -849,7 +857,7 @@ h3 {
   margin-top: auto;
 }
 .future-teaser-footer > span:last-child {
-  color: #8992a7;
+  color: #636978;
 }
 .wallet-invite {
   display: flex;
@@ -2152,6 +2160,7 @@ html[data-language="zh"] .english-break {
   gap: 6px;
   font-size: 11px;
   color: var(--accent);
+  min-height: 24px;
   margin: 15px 18px 0 0;
 }
 .collection-grid {
@@ -2357,22 +2366,40 @@ html[data-language="zh"] .english-break {
 .mobile-menu-button {
   display: none;
 }
+@media (max-width: 360px) {
+  /* The header row cannot fit every action at 320px; favorites and the wallet
+     stay reachable through the mobile menu ("Wallet & orders") and footer
+     instead of overflowing the navigation toggle. */
+  .nav-favorites {
+    display: none;
+  }
+  .wallet-button {
+    display: none;
+  }
+  .navbar {
+    gap: 10px;
+  }
+}
 .shop-product-body > p {
   font-size: 12px;
   color: #586f78;
 }
+.shop-product h3 a,
+.product-card h3 a {
+  padding-block: 2px;
+}
 .product-maker {
   font-size: 10px;
-  color: #657b80;
+  color: #5d7176;
 }
 .product-tagline span,
 .token-price small {
   font-size: 10px;
-  color: #657b80;
+  color: #5d7176;
 }
 .shop-benefits small {
   font-size: 11px;
-  color: #637d83;
+  color: #5d767b;
 }
 .shop-benefits strong {
   font-size: 13px;
@@ -2555,6 +2582,7 @@ html[data-language="zh"] .english-break {
   cursor: pointer;
   max-width: 112px;
   padding-right: 2px;
+  min-height: 24px;
 }
 .language-toggle select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .product-origin-label { margin-top: 10px; color: var(--muted); font-size: 9px; letter-spacing: 0.02em; }

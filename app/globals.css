@@ -119,7 +119,7 @@ button { cursor: pointer; }
 .product-meta { color: var(--muted); font-family: var(--font-geist-mono), monospace; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; }
 .product-copy { margin: 14px 0; color: var(--muted-strong); font-size: 13px; line-height: 1.55; }
 .card-footer { display: flex; margin-top: auto; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border); padding-top: 14px; }
-.card-action { color: var(--foreground); font-size: 12px; font-weight: 680; display: inline-flex; align-items: center; gap: 5px; }
+.card-action { color: var(--foreground); font-size: 12px; font-weight: 680; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; }
 .card-action:hover { color: var(--accent); }
 .future .card-action:hover { color: var(--future-accent); }
 

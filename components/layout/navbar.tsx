@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Heart,
@@ -23,6 +23,19 @@ import { quantityFor } from "@/lib/commerce";
 export function Navbar() {
   const pathname = usePathname() ?? "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
   const { cartProductIds, cartQuantities, balanceAtomic, economy, hydrated } = useMarketplace();
   const { language, t } = useLanguage();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
@@ -79,6 +92,7 @@ export function Navbar() {
               <span>{count}</span>
             </Link>
             <button
+              ref={menuButtonRef}
               className="icon-button mobile-menu-button"
               type="button"
               aria-expanded={mobileOpen}
@@ -98,6 +112,9 @@ export function Navbar() {
             ))}
             <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
               {c("Wallet & orders", "钱包与订单")} <ArrowUpRight size={14} />
+            </Link>
+            <Link href="/favorites" onClick={() => setMobileOpen(false)}>
+              {c("Favorites", "心愿单")} <Heart size={14} />
             </Link>
             <Link href="/concepts/new" onClick={() => setMobileOpen(false)}>
               {c("Create a concept", "发布新概念")}
