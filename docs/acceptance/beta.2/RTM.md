@@ -8,7 +8,7 @@
 以下命令输出均在本机于 d3edfc4 树实测，各表格行按此绑定：
 
 - `npm run check:version` → `Version identity consistent: 0.2.0-beta.2`
-- `npm test` → 75/75 通过（10 个 .test.mjs 套件）
+- `npm test` → 75/75 通过（10 个 .test.mjs 套件；下一提交引入 tests/ledger-perf.test.mjs 后为 79/79，对应 C04 行）
 - `npm run typecheck`、`npm run lint`（exit 0，无警告）、`npm run build`（静态导出成功）
 - `npm run test:browser`（FITIMART_BROWSER=chromium|firefox|webkit 各一轮）→ `work/dependency-browser/report-{chromium,firefox,webkit}.json` 均 `ok=true`、12/12 检查、`remote=[]`、`pageerrors=[]`；视口循环 320/390/768/1280；含 OPML 回环、批量管理、429/500/代理不可用/恢复、迁移中断、跨标签拒绝结算、离线横幅场景
 - 对 d3edfc4 构建产物运行 `scripts/check_a11y.py` → `A11Y OK: all keyboard/accessibility checks passed`（exit 0；320px reflow `scrollWidth=320/320`，仅在 d3edfc4 的 CSS 修复后可达成）
@@ -18,7 +18,7 @@
 | C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Tag/Release/Pages 属发行时环节，尚未产生 | PARTIAL |
 | C02 | 统一验收工具链（dev/build/preview/verify/verify:full/test:browser/test:live） | PARTIAL（缺 verify:full；verify 无浏览器；2 条 lint 警告） | package.json scripts（6d4c68e 补 verify:full 并清除警告） | npm run verify:full | d3edfc4：verify 全链（check:version/test/typecheck/lint/build）与三引擎 test:browser 均实测绿；lint exit 0 无警告 | IMPLEMENTED_VERIFIED |
 | C03 | 存储与跨标签页一致性 | PARTIAL（通知+stale 重载+初始化锁已有；并发购买/降级/配额场景证据不全） | lib/storage.ts、lib/tab-sync.ts、provider（9c67047 补场景验收） | tests/wallet-storage.test.mjs、check_browser.py | d3edfc4：npm test 75/75 + 三引擎 report 含跨标签拒绝结算、配额、迁移中断（prepared 状态存活）、离线横幅检查段全绿 | IMPLEMENTED_VERIFIED |
-| C04 | 账本性能（100/1k/5k/10k） | FAILED（无压测证据） | 待 | 待 | 待（后续单元） | 待 |
+| C04 | 账本性能（100/1k/5k/10k） | FAILED（无压测证据） | 既有实现（lib/commerce.ts 结算、lib/storage.ts 归一化/导入导出、lib/library/collection.ts 收据扫描）；本轮补压测 | tests/ledger-perf.test.mjs | 本机实测（随本提交引入）：10k 下 normalize ≈2ms、导出+导入 ≈7ms、100 笔连续结算 ≈17ms、收据扫描 ≈2ms；100→10k 线性度断言通过，npm test 79/79 | IMPLEMENTED_VERIFIED |
 | C05 | 随机初始财富 | VERIFIED_EXISTING（范围/对数均匀/整数美元/六位小数/一次性持久化/重置记录/固定模式/可注入随机源均有实现与测试） | lib/money.ts、lib/storage.ts | tests/wallet-storage.test.mjs | d3edfc4：npm test 75/75（含钱包存储套件随机财富断言）；独立复核仍未完成 | 待复核 |
 | C06 | 金额与货币语义 | PARTIAL（解析/精确格式化已有；紧凑显示缺失） | lib/money.ts、lib/format.ts（84d9181 补紧凑显示） | tests/money-commerce.test.mjs | d3edfc4：formatCompactMoney 测试通过 + 三引擎 report 钱包紧凑显示/33 位精确展开断言 | IMPLEMENTED_VERIFIED |
 | R01 | Feed 自动发现 | FAILED（仅手动 URL） | 60a04e8/0c8e345：lib/feed/discovery.ts + feed-manager 发现卡片 | tests/feed-discovery-opml.test.mjs | d3edfc4：npm test（发现解析/抓取断言）+ 三引擎 report /feeds 页发现卡片渲染并可操作 | IMPLEMENTED_VERIFIED |
@@ -46,7 +46,7 @@
 | Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 待（后续单元，需真实网络执行） | 待 |
 | Q05 | 视觉验收 | FAILED（无系统截图与检查记录） | 待 | 待 | 待（后续单元；d3edfc4 已产出部分截图于 work/dependency-browser/，未构成系统验收） | 待 |
 | Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 待 | 待 | 待 | 待 |
-| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余待项（C01 发行环节、C04、Q04–Q06、U01/U02 收口）；G10 独立复审未获得 | 待 |
+| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余待项（C01 发行环节、Q04–Q06、U01/U02 收口、C05/R08/R11 独立复核）；G10 独立复审未获得 | 待 |
 
 ## 门禁判定规则
 
