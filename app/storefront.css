@@ -2179,6 +2179,137 @@ html[data-language="zh"] .english-break {
     grid-template-columns: 1fr;
   }
 }
+.library-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 26px 0 18px;
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.library-tabs {
+  display: flex;
+  gap: 8px;
+}
+.library-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface, #f6fbfa);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.library-tab[aria-pressed="true"] {
+  background: var(--foreground);
+  color: white;
+  border-color: var(--foreground);
+}
+.library-tab span {
+  font-size: 10px;
+  opacity: 0.75;
+}
+.library-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.library-search > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.library-search-input {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  color: var(--foreground);
+}
+.library-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.library-controls .select-input {
+  font-size: 11px;
+  padding: 8px 10px;
+}
+.library-view-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+.library-view-toggle .icon-button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: white;
+}
+.library-result-count {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.library-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.library-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.library-row-main {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.library-row-main a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.library-row-main small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.library-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.library-row-price {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .library-row {
+    gap: 8px;
+  }
+  .library-row-main {
+    flex-basis: 100%;
+  }
+}
 .mobile-menu-button {
   display: none;
 }
