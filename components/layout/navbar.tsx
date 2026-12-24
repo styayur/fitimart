@@ -17,7 +17,7 @@ import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { LanguageToggle } from "@/components/layout/language-toggle";
-import { formatMoney } from "@/lib/format";
+import { formatCompactMoney, formatMoney } from "@/lib/format";
 import { quantityFor } from "@/lib/commerce";
 
 export function Navbar() {
@@ -72,7 +72,7 @@ export function Navbar() {
             </Link>
             <Link className="wallet-button" href="/dashboard" aria-label={`${c("Wallet", "钱包")}: ${hydrated ? formatMoney(balanceAtomic, economy, language) : "—"}`}>
               <Wallet size={16} />
-              <span>{hydrated ? formatMoney(balanceAtomic, economy, language) : "—"}</span>
+              <span>{hydrated ? formatCompactMoney(balanceAtomic, economy, language) : "—"}</span>
             </Link>
             <Link className="bag-button" href="/cart" aria-label={c(`Shopping bag, ${count} items`, `购物袋，${count} 件商品`)}>
               <ShoppingBag size={18} />

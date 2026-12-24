@@ -1,5 +1,5 @@
 import type { AtomicAmount, EconomySettings } from "@/types/economy";
-import { formatAtomicMoney } from "./money.ts";
+import { ATOMIC_FACTOR, formatAtomicMoney } from "./money.ts";
 
 export function formatMoney(
   value: AtomicAmount,
@@ -11,6 +11,26 @@ export function formatMoney(
     locale: language === "zh" ? "zh-CN" : "en-US",
     includeCurrency,
   });
+}
+
+/**
+ * Display-only compact amount (e.g. 1.25M / 32.8B). The persisted ledger value
+ * is never altered by this formatting; exact amounts stay available via formatMoney.
+ */
+export function formatCompactMoney(
+  value: AtomicAmount,
+  economy: Pick<EconomySettings, "currencyCode" | "currencyLabel" | "displayPattern">,
+  language: "en" | "zh",
+): string {
+  const major = Number(BigInt(value)) / Number(ATOMIC_FACTOR);
+  const compact = new Intl.NumberFormat(language === "zh" ? "zh-CN" : "en-US", {
+    notation: "compact",
+    maximumFractionDigits: 2,
+  }).format(major);
+  const currency = economy.currencyLabel || economy.currencyCode;
+  return economy.displayPattern
+    .replaceAll("{amount}", compact)
+    .replaceAll("{currency}", currency);
 }
 
 export function formatCompactNumber(value: number, language: "en" | "zh" = "en") {

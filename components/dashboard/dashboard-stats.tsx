@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  Copy,
   Download,
   Heart,
   Library,
@@ -19,8 +20,8 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { ProductCard } from "@/components/product/product-card";
 import { ConceptCard } from "@/components/concept/concept-card";
 import { downloadReceipt } from "@/components/product/checkout-view";
-import { formatDateTime, formatMoney } from "@/lib/format";
-import { multiplyAtomic, parseAmountToAtomic } from "@/lib/money";
+import { formatCompactMoney, formatDateTime, formatMoney } from "@/lib/format";
+import { addAtomic, multiplyAtomic, parseAmountToAtomic } from "@/lib/money";
 
 export function DashboardStats() {
   const {
@@ -42,10 +43,25 @@ export function DashboardStats() {
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const [amount, setAmount] = useState("1000");
   const [tab, setTab] = useState("orders");
+  const [showExactBalance, setShowExactBalance] = useState(false);
+  const [copied, setCopied] = useState(false);
   let amountPreview = "0";
   try { amountPreview = parseAmountToAtomic(amount); } catch { amountPreview = "0"; }
   const library = products.filter((p) => libraryProductIds.includes(p.id));
   const watched = allConcepts.filter((p) => watchedConceptIds.includes(p.id));
+  const totalSpentAtomic = orders.reduce((total, order) => addAtomic(total, order.totalAtomic), "0");
+  const exactBalance = hydrated ? formatMoney(balanceAtomic, economy, language) : "—";
+  const copyBalance = async () => {
+    if (!hydrated) return;
+    try {
+      await navigator.clipboard.writeText(exactBalance);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2_000);
+    } catch {
+      // Clipboard unavailable or denied: reveal the exact value instead.
+      setShowExactBalance(true);
+    }
+  };
   return (
     <div className="wallet-page">
       <div className="commerce-heading">
@@ -70,9 +86,30 @@ export function DashboardStats() {
             </span>
           </div>
           <small>{c("Available balance", "可用余额")}</small>
-          <strong className="wallet-value">
-            {hydrated ? formatMoney(balanceAtomic, economy, language) : "—"}
+          <strong className="wallet-value" aria-label={exactBalance}>
+            {hydrated
+              ? showExactBalance
+                ? formatMoney(balanceAtomic, economy, language)
+                : formatCompactMoney(balanceAtomic, economy, language)
+              : "—"}
           </strong>
+          {hydrated ? (
+            <div className="wallet-value-actions">
+              <button
+                className="button button-sm"
+                type="button"
+                aria-expanded={showExactBalance}
+                onClick={() => setShowExactBalance((value) => !value)}
+              >
+                {showExactBalance
+                  ? c("Hide exact balance", "隐藏精确余额")
+                  : c("Show exact balance", "显示精确余额")}
+              </button>
+              <button className="button button-sm" type="button" onClick={() => void copyBalance()}>
+                <Copy size={13} /> {copied ? c("Copied", "已复制") : c("Copy exact amount", "复制完整金额")}
+              </button>
+            </div>
+          ) : null}
           <p>
             {c(
               "Your imagination has a spending account.",
@@ -137,6 +174,12 @@ export function DashboardStats() {
           <ReceiptText size={20} />
           <strong>{orders.length}</strong>
           <span>{c("Completed orders", "已完成订单")}</span>
+          <ArrowUpRight size={16} />
+        </a>
+        <a href="#activity">
+          <ReceiptText size={20} />
+          <strong>{formatCompactMoney(totalSpentAtomic, economy, language)}</strong>
+          <span>{c("Total simulated spend", "模拟消费总额")}</span>
           <ArrowUpRight size={16} />
         </a>
         <Link href="/favorites">
