@@ -51,6 +51,8 @@ jobs:
         env:
           FITIMART_BROWSER: webkit
         run: python scripts/check_browser.py
+      - name: Systematic visual acceptance
+        run: python scripts/check_visual.py
       - name: Static export under GitHub Pages subpath
         env:
           NEXT_PUBLIC_BASE_PATH: /fitimart
