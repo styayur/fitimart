@@ -45,8 +45,8 @@
 | Q03 | 故障注入 | PARTIAL（配额/重复提交已有；429/500/代理不可用/迁移中断/多标签竞争待补浏览器级证据） | d3edfc4：check_browser.py 故障注入与迁移中断上下文段 | npm run test:browser | d3edfc4：三引擎 report 含 429/500/代理不可用→恢复徽标、迁移中断 prepared 存活、跨标签拒绝结算检查段 | IMPLEMENTED_VERIFIED |
 | Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 本轮（c83df4b 树）两次实跑均在首卡 FAIL：hnrss.org 当日响应缺少 Access-Control-Allow-Origin（curl 表头实测无 CORS 回显，且 TLS 间歇失败），两公共代理可达（200），应用按设计标记 Degraded；外部依赖窗口性故障，不构成实现缺陷，也未放宽断言。待上游恢复后重跑 | BLOCKED |
 | Q05 | 视觉验收 | FAILED（无系统截图与检查记录） | 随本提交：scripts/check_visual.py + package.json test:visual + ci.yml 步骤 | npm run test:visual | 本机实测：VISUAL OK，33 截图（11 页 × 1440/768/390）、42 地标检查、0 失败；report 与截图落盘 work/dependency-browser/visual/（CI artifact 已覆盖该目录） | IMPLEMENTED_VERIFIED |
-| Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 待 | 待 | 待 | 待 |
-| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余项：C01 发行环节（Tag/Release/Pages）、Q04（外部上游故障 BLOCKED，待窗口重跑）、Q06 性能对比、C05/R08/R11 独立复核；G10 独立复审未获得 | 待 |
+| Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 随本提交：scripts/check_perf.py；beta.1 于 v0.2.0-beta.1（dddbff2）隔离 worktree 构建 | python scripts/check_perf.py | 本机同会话交替实测：产物 +0.83%（8,399,800→8,469,609 B），单页首载 JS +1.1~3.0%；三页 load/FCP 中位数分布重叠（差值在 5 样本噪声区间内）；账本 10k 热路径个位数毫秒；记录见 docs/evidence/beta.2-performance.md | IMPLEMENTED_VERIFIED |
+| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余项：C01 发行环节（Tag/Release/Pages）、Q04（外部上游故障 BLOCKED，待窗口重跑）、C05/R08/R11 独立复核；G10 独立复审未获得 | 待 |
 
 ## 门禁判定规则
 
