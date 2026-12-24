@@ -2383,6 +2383,7 @@ html[data-language="zh"] .english-break {
 }
 .language-toggle select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .product-origin-label { margin-top: 10px; color: var(--muted); font-size: 9px; letter-spacing: 0.02em; }
+.product-related-note { margin-top: 4px; color: var(--muted); font-size: 8px; line-height: 1.5; }
 .badge svg { display: inline-block; vertical-align: -1px; }
 .toast[data-kind="error"] { border-color: #efc4c4; background: #fff7f7; color: #8b2525; }
 

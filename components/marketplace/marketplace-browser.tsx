@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Filter, Search, SlidersHorizontal } from "lucide-react";
 import { ProductCard } from "@/components/product/product-card";
 import { filterAndSortProducts } from "@/lib/search";
+import { relatedSourceCounts } from "@/lib/feed/dedupe";
 import type {
   ProductType,
   SortOption,
@@ -43,7 +44,7 @@ const sortOptions: Array<{ value: SortOption; label: string }> = [
 
 export function MarketplaceBrowser() {
   const router = useRouter();
-  const { products, allConcepts: concepts } = useMarketplace();
+  const { products, allConcepts: concepts, feedItems } = useMarketplace();
   const { language } = useLanguage();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const sortLabels: Record<string, string> = {
@@ -74,6 +75,7 @@ export function MarketplaceBrowser() {
     const filtered = allItems.filter((item) => source === "ALL" || (source === "RSS" && item.origin.kind === "RSS") || (source === "CURATED" && item.origin.kind === "CURATED") || (source === "FUTURE" && item.status === "FUTURE"));
     return filterAndSortProducts(filtered, { query, status, type, tag, sort });
   }, [allItems, query, status, type, tag, sort, source]);
+  const relatedCounts = useMemo(() => relatedSourceCounts(feedItems), [feedItems]);
 
   const updateParam = (key: string, value: string) => {
     const params = new URLSearchParams(activeParams.toString());
@@ -227,6 +229,7 @@ export function MarketplaceBrowser() {
                 key={item.id}
                 product={item}
                 featured={index === 0 && results.length > 4}
+                relatedSources={relatedCounts.get(item.id) ?? 0}
               />
             ))}
           </div>

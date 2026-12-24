@@ -11,7 +11,7 @@ import { formatMoney } from "@/lib/format";
 import type { Product } from "@/types/marketplace";
 
 
-export function ProductCard({ product }: { product: Product; featured?: boolean }) {
+export function ProductCard({ product, relatedSources }: { product: Product; featured?: boolean; relatedSources?: number }) {
   const future = product.status === "FUTURE";
   const href = productHref(product);
   const { language, t } = useLanguage();
@@ -46,6 +46,12 @@ export function ProductCard({ product }: { product: Product; featured?: boolean 
           {product.tags.slice(0, 2).map((tag) => <span key={tag}>{tag}</span>)}
         </div>
         <p className="product-origin-label">{originLabel}</p>
+        {relatedSources ? (
+          <p className="product-related-note">{c(
+            `Also carried by ${relatedSources} other subscribed source${relatedSources === 1 ? "" : "s"}; each keeps its own provenance.`,
+            `另有 ${relatedSources} 个订阅源收录了同一内容，各自保留来源信息。`,
+          )}</p>
+        ) : null}
         <div className="shop-product-bottom">
           <div className="token-price">
             <strong>{future ? c("Imagine", "想象中") : formatMoney(product.priceAtomic, economy, language)}</strong>
