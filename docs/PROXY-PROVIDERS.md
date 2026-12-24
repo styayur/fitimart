@@ -14,6 +14,8 @@ No proxy uptime, quota, privacy behavior, or continued availability is guarantee
 
 Requests have a 20-second Fitimart timeout and a 6 MiB response cap. HTTP 404 and 429 are treated as definitive live failures; 5xx, network/CORS failures, malformed proxy responses, and invalid proxy content can proceed to the next adapter. Cached content is considered after live adapters fail.
 
+Feed refreshes may send `If-None-Match`/`If-Modified-Since` validators. These conditional headers are sent **only on the direct adapter** — a proxy never receives them, because proxy caching semantics are unknown and would have to be faked. A 304 from the origin counts as live confirmation, not as cache recovery. Discovery requests (homepage fetch and feed-path probes) use the same adapter chain, timeout, size cap, and URL safety rules, and an in-flight discovery or refresh can be cancelled by the user; cancellation is not retried and is not reported as a feed failure.
+
 ## cors.dev
 
 - Endpoint pattern: `https://proxy.cors.dev/<absolute-url>`

@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Database, Download, Gauge, Languages, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { Database, Download, Gauge, Languages, RotateCcw, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { formatMoney } from "@/lib/format";
+import { loadMotionPrefs, saveMotionPrefs, type MotionPrefs } from "@/lib/motion-prefs";
 import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
+import { APP_VERSION } from "@/lib/version";
 import { translationService } from "@/lib/translation/translation-service";
 import type { CurrencyKind, EconomySettings, InitialWealthMode } from "@/types/economy";
 
@@ -44,6 +46,7 @@ export function SettingsPanel() {
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
   const importRef = useRef<HTMLInputElement>(null);
+  const [motionPrefs, setMotionPrefs] = useState<MotionPrefs>(() => loadMotionPrefs());
 
 
   const showMessage = (text: string, kind: "success" | "error" = "success") => {
@@ -134,9 +137,36 @@ export function SettingsPanel() {
           <label className="form-field"><span>{c("Interface language", "界面语言")}</span><select className="form-select" value={preference} onChange={(event) => setPreference(event.target.value as "auto" | "en" | "zh")}><option value="auto">{t("settings.languageAuto")}</option><option value="en">English</option><option value="zh">简体中文</option></select></label>
           <label className="checkbox-row"><input type="checkbox" checked={translationSettings.enabled} onChange={(event) => saveTranslationSettings({ ...translationSettings, enabled: event.target.checked })} /><span>{t("settings.translationEnabled")}</span></label>
           <label className="form-field"><span>{t("settings.translationProvider")}</span><select className="form-select" value={translationSettings.provider} onChange={(event) => saveTranslationSettings({ ...translationSettings, provider: event.target.value as "mymemory" | "none" })}><option value="none">{c("Disabled", "已停用")}</option><option value="mymemory">MyMemory (free)</option></select></label>
+          <label className="checkbox-row"><input type="checkbox" checked={translationSettings.showMachineTranslations} onChange={(event) => saveTranslationSettings({ ...translationSettings, showMachineTranslations: event.target.checked })} /><span>{c("Automatically translate foreign-language content", "自动翻译外文内容")}</span></label>
+          <p className="form-hint">{c("Off by default. When on, content shown on a page is translated when you open it; requests are cached, deduplicated, and capped at 2 in flight, and failures keep the original text.", "默认关闭。开启后，页面显示的内容会在打开时翻译；请求会缓存、合并，同时最多 2 个，失败时保留原文。")}</p>
         </div>
+        <p className="form-hint" role="status">
+          {translationSettings.enabled && translationSettings.provider !== "none"
+            ? c("Translation service: active (MyMemory, anonymous, 5,000 characters/day, results cached in this browser).", "翻译服务：已启用（MyMemory，匿名，每日 5,000 字符上限，结果缓存于本浏览器）。")
+            : c("Translation service: disabled — content stays in its original language.", "翻译服务：已停用——内容保持原文。")}
+        </p>
         <p className="form-hint">{t("settings.translationNotice")}</p>
         <button className="button" type="button" onClick={async () => { await translationService.clearCache(); showMessage(c("Translation cache cleared.", "翻译缓存已清除。")); }}>{t("settings.clearTranslationCache")}</button>
+      </section>
+
+      <section className="card settings-card">
+        <div className="eyebrow"><Sparkles size={13} /> {c("Motion and feedback", "动效与反馈")}</div>
+        <h2>{c("Celebrations, on your terms.", "庆祝动效，由你决定。")}</h2>
+        <div className="settings-fields">
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={motionPrefs.celebrationAnimations}
+              onChange={(event) => {
+                const next: MotionPrefs = { celebrationAnimations: event.target.checked };
+                setMotionPrefs(next);
+                saveMotionPrefs(next);
+              }}
+            />
+            <span>{c("Show the coin celebration after a successful purchase", "购买成功后显示金币庆祝动画")}</span>
+          </label>
+          <p className="form-hint">{c("Only successful settlements celebrate — failures never animate. Your system's reduced-motion setting is always respected.", "只有结算成功才会庆祝——失败绝不播放动画。系统的“减弱动态效果”设置始终生效。")}</p>
+        </div>
       </section>
 
       <section className="card settings-card">
@@ -151,6 +181,8 @@ export function SettingsPanel() {
         </div>
         {migrationWarnings.length > 0 && <div className="migration-warning"><strong>{t("settings.migrationWarnings")}</strong><ul>{migrationWarnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div>}
       </section>
+
+      <p className="form-hint settings-version">{c("Version", "版本")} {APP_VERSION}</p>
     </div>
   );
 }

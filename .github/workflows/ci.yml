@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # originally v7, v7.2.0
@@ -40,9 +40,28 @@ jobs:
       - name: Install browser test tooling
         run: |
           python -m pip install -r scripts/requirements-browser.txt
-          python -m playwright install --with-deps chromium
-      - name: Offline browser acceptance and legacy migration
+          python -m playwright install --with-deps chromium firefox webkit
+      - name: Offline browser acceptance and legacy migration (Chromium)
         run: python scripts/check_browser.py
+      - name: Offline browser acceptance (Firefox)
+        env:
+          FITIMART_BROWSER: firefox
+        run: python scripts/check_browser.py
+      - name: Offline browser acceptance (WebKit)
+        env:
+          FITIMART_BROWSER: webkit
+        run: python scripts/check_browser.py
+      - name: Systematic visual acceptance
+        run: python scripts/check_visual.py
+      - name: Keyboard and accessibility audit
+        run: |
+          node scripts/serve-static.mjs &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          python scripts/check_a11y.py
+          STATUS=$?
+          kill $SERVER_PID
+          exit $STATUS
       - name: Static export under GitHub Pages subpath
         env:
           NEXT_PUBLIC_BASE_PATH: /fitimart

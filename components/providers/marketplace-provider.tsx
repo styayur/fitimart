@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -25,6 +26,7 @@ import { collectionService } from "@/lib/services/collection-service";
 import { orderService } from "@/lib/services/order-service";
 import { walletService } from "@/lib/services/wallet-service";
 import { catalogService } from "@/lib/catalog-service";
+import { loadMotionPrefs } from "@/lib/motion-prefs";
 import { FeedService, type AddFeedInput } from "@/lib/feed/feed-service";
 import { translationService } from "@/lib/translation/translation-service";
 import { TabSync } from "@/lib/tab-sync";
@@ -52,7 +54,7 @@ type PurchaseResult = {
   order?: MarketOrder;
 };
 type ActionResult = { ok: boolean; message: string };
-type FeedActionResult = ActionResult & { refreshState?: FeedRefreshState };
+type FeedActionResult = ActionResult & { refreshState?: FeedRefreshState; duplicate?: boolean };
 
 interface MarketplaceContextValue {
   hydrated: boolean;
@@ -120,45 +122,61 @@ const feedService = new FeedService();
 export function MarketplaceProvider({ children }: { children: React.ReactNode }) {
   const [state, renderState] = useState<PersistedMarketplaceState>(createInitialMarketplaceState);
   const stateRef = useRef(state);
+  const [hydrated, setHydrated] = useState(false);
   const { language, preference, setPreference } = useLanguage();
   const copy = (en: string, zh: string) => (language === "zh" ? zh : en);
   const active = useRef<Awaited<ReturnType<typeof readMarketplaceState>> | null>(null);
-  const [storageError, setStorageError] = useState("");
-  const failStorage = (error: Error) => {
+  const [storageError, setStorageError] = useState<{ kind: "quota" | "failed"; message: string } | null>(null);
+  const failStorage = useCallback((error: Error) => {
     const current = active.current;
     active.current = null;
     current?.db.close();
     setHydrated(false);
     setStorageError(error.name === "QuotaExceededError"
-      ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
-      : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + error.message);
-  };
-  const setState = (
-    update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
-  ) => {
-    if (!active.current) return Promise.resolve(false);
-    const value = typeof update === "function" ? update(stateRef.current) : update;
-    const { committed, next } = storageService.write(active.current, value);
-    // Transactions are created in event order. A failed revision invalidates all dependent writes.
-    active.current = next;
-    stateRef.current = value;
-    return committed.then(() => {
-      if (active.current) {
-        renderState(value);
-        tabSyncRef.current?.broadcast(next.revision);
-      }
-      return true;
-    }).catch((error: Error) => {
-      if (active.current) failStorage(error);
-      return false;
-    });
-  };
-  const [hydrated, setHydrated] = useState(false);
+      ? { kind: "quota", message: "" }
+      : { kind: "failed", message: error.message });
+  }, []);
+  const setState = useCallback(
+    (
+      update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
+    ) => {
+      if (!active.current) return Promise.resolve(false);
+      const value = typeof update === "function" ? update(stateRef.current) : update;
+      const { committed, next } = storageService.write(active.current, value);
+      // Transactions are created in event order. A failed revision invalidates all dependent writes.
+      active.current = next;
+      stateRef.current = value;
+      return committed.then(() => {
+        if (active.current) {
+          renderState(value);
+          tabSyncRef.current?.broadcast(next.revision);
+        }
+        return true;
+      }).catch((error: Error) => {
+        if (active.current) failStorage(error);
+        return false;
+      });
+    },
+    [failStorage],
+  );
   const [toasts, setToasts] = useState<Toast[]>([]);
   const settlementLockRef = useRef(false);
   const refreshingFeedsRef = useRef(new Set<string>());
   const [stale, setStale] = useState(false);
   const tabSyncRef = useRef<TabSync | null>(null);
+  // Must start false to match the static export: Node 21+ has a global navigator without onLine,
+  // so reading it during prerender would bake the banner into the HTML and break hydration.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -193,7 +211,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!hydrated || state.languagePreference === preference) return;
     setState((current) => ({ ...current, languagePreference: preference }));
-  }, [hydrated, preference, state.languagePreference]);
+  }, [hydrated, preference, state.languagePreference, setState]);
 
   const notify = (message: string, kind: Toast["kind"] = "success") => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -276,8 +294,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         return { ok: false, totalAtomic: result.totalAtomic, message };
       }
       if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
-      notify(copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。"));
+      notify(loadMotionPrefs().celebrationAnimations
+        ? copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。")
+        : copy("Purchase complete.", "购买完成。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };
+    } catch {
+      // settle is pure and setState only runs after a successful settle, so nothing was charged.
+      return { ok: false, totalAtomic: "0", message: copy("Settlement failed unexpectedly. Your bag and wallet were not changed — please retry.", "结算意外失败，购物袋与钱包未被改动，请重试。") };
     } finally {
       settlementLockRef.current = false;
     }
@@ -336,6 +359,11 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const addFeed = async (input: AddFeedInput): Promise<FeedActionResult> => {
+    if (!navigator.onLine) {
+      const message = copy("You're offline. Reconnect to add or refresh feeds.", "当前离线。重新联网后才能添加或刷新订阅源。");
+      notify(message, "error");
+      return { ok: false, message };
+    }
     try {
       const before = stateRef.current;
       const result = await feedService.addSubscription(before, input);
@@ -343,6 +371,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       if (result.error) {
         notify(result.error.message, "error");
         return { ok: false, message: result.error.message, refreshState: result.status };
+      }
+      if (result.duplicate) {
+        notify(copy("This feed was already subscribed; it was refreshed instead.", "该订阅源已存在，已改为刷新。"), "info");
+        return { ok: true, message: copy("Feed already subscribed; refreshed.", "订阅源已存在，已刷新。"), refreshState: result.status, duplicate: true };
       }
       notify(copy("Feed added and validated.", "订阅源已添加并通过验证。"));
       return { ok: true, message: copy("Feed added.", "订阅源已添加。"), refreshState: result.status };
@@ -354,6 +386,11 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const refreshFeed = async (subscriptionId: string, force = true): Promise<FeedActionResult> => {
+    if (!navigator.onLine) {
+      const message = copy("You're offline. Reconnect to refresh feeds.", "当前离线。重新联网后才能刷新订阅源。");
+      notify(message, "error");
+      return { ok: false, message };
+    }
     if (refreshingFeedsRef.current.has(subscriptionId)) return { ok: false, message: copy("This feed is already refreshing.", "该订阅源正在刷新。") };
     refreshingFeedsRef.current.add(subscriptionId);
     try {
@@ -367,10 +404,16 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       const truncationNote = result.status.truncated
         ? copy(" The source had more items than the local limit.", " 源端条目超过本地解析上限。")
         : "";
+      const confirmationNote = result.status.notModified
+        ? copy(" The server confirmed the cached copy is still current.", " 服务器确认缓存内容仍是最新的。")
+        : "";
+      const degradationNote = result.status.status === "DEGRADED"
+        ? copy(" Delivered through a fallback path.", " 已通过回退通道获取。")
+        : "";
       notify(
         result.status.usedCache
           ? copy("Live refresh failed; cached feed content was recovered.", "实时刷新失败，已恢复缓存内容。")
-          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.${truncationNote}`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。${truncationNote}`),
+          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.${truncationNote}${confirmationNote}${degradationNote}`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。${truncationNote}${confirmationNote}${degradationNote}`),
         result.status.usedCache ? "info" : "success",
       );
       return { ok: true, message: copy("Feed refreshed.", "订阅源已刷新。"), refreshState: result.status };
@@ -413,7 +456,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", runDueFeeds);
     };
-  }, [hydrated]);
+  }, [hydrated, setState]);
 
   const updateFeedSubscription: MarketplaceContextValue["updateFeedSubscription"] = (subscriptionId, patch) => {
     if (!stateRef.current.feedSubscriptions.some((subscription) => subscription.id === subscriptionId)) return { ok: false, message: copy("Feed not found.", "未找到订阅源。") };
@@ -422,14 +465,14 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       feedSubscriptions: current.feedSubscriptions.map((subscription) => subscription.id === subscriptionId
         ? { ...subscription, ...patch, updatedAt: new Date().toISOString() }
         : subscription),
-      feedRefreshStates: patch.enabled === false
-        ? {
+      feedRefreshStates: patch.enabled === undefined
+        ? current.feedRefreshStates
+        : {
             ...current.feedRefreshStates,
             [subscriptionId]: current.feedRefreshStates[subscriptionId]
-              ? { ...current.feedRefreshStates[subscriptionId], status: "IDLE", nextAttemptAt: undefined }
+              ? { ...current.feedRefreshStates[subscriptionId], status: patch.enabled ? "IDLE" : "PAUSED" }
               : current.feedRefreshStates[subscriptionId],
-          }
-        : current.feedRefreshStates,
+          },
     }));
     return { ok: true, message: copy("Subscription updated.", "订阅已更新。") };
   };
@@ -561,7 +604,21 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   return (
     <MarketplaceContext.Provider value={value}>
-      {storageError && <p role="alert" className="settings-message">{storageError}</p>}
+      {storageError && (
+        <p role="alert" className="settings-message">
+          {storageError.kind === "quota"
+            ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
+            : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + storageError.message}
+        </p>
+      )}
+      {offline && (
+        <div role="alert" className="settings-message">
+          {copy(
+            "You're offline. Local data, purchases and receipts keep working; feed refresh and translation resume when you reconnect.",
+            "当前离线。本地数据、购买与收据不受影响；订阅刷新与翻译将在重新联网后恢复。",
+          )}
+        </div>
+      )}
       {stale && (
         <div role="alert" className="settings-message" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <Info size={17} />

@@ -8,6 +8,7 @@ import {
   parseAmountToAtomic as parse,
   subtractAtomic,
 } from "../lib/money.ts";
+import { formatCompactMoney } from "../lib/format.ts";
 import { settleOrder, quantityFor } from "../lib/commerce.ts";
 
 const usd = {
@@ -143,4 +144,19 @@ test("unknown, future, and duplicate cart ids cannot be charged", () => {
 test("quantity handling is bounded and deterministic", () => {
   for (const value of [undefined, -1, 0, 1.5, Infinity, NaN, "3"]) assert.equal(quantityFor({ model: value }, "model"), 1);
   assert.equal(quantityFor({ model: 120 }, "model"), 99);
+});
+
+test("formatCompactMoney renders display-only compact amounts without touching the ledger", () => {
+  const oneTwentyFiveMillion = "1250000000000";
+  assert.equal(formatCompactMoney(oneTwentyFiveMillion, usd, "en"), "1.25M USD");
+  assert.equal(formatCompactMoney("32800000000000000", usd, "en"), "32.8B USD");
+  assert.equal(formatCompactMoney("2500000000000000000", usd, "en"), "2.5T USD");
+  assert.equal(formatCompactMoney("123000000", usd, "en"), "123 USD");
+  assert.equal(formatCompactMoney("1000000000000000000", usd, "en"), "1T USD");
+  assert.equal(oneTwentyFiveMillion, "1250000000000", "the ledger string is never mutated");
+  const custom = { ...usd, displayPattern: "{currency} {amount}" };
+  assert.equal(formatCompactMoney(oneTwentyFiveMillion, custom, "en"), "USD 1.25M");
+  const zh = formatCompactMoney(oneTwentyFiveMillion, usd, "zh");
+  assert.ok(zh.endsWith("USD"));
+  assert.match(zh, /万|亿/);
 });

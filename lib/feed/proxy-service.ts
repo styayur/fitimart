@@ -48,11 +48,21 @@ export const PROXY_ADAPTERS: ProxyAdapter[] = [
   },
 ];
 
+export interface FeedValidators {
+  etag?: string;
+  lastModified?: string;
+}
+
 export interface ProxyFetchResult {
   body: string;
   contentType?: string;
   proxyId: ProxyAdapterId;
   fromCache: boolean;
+  /** True when the server confirmed via 304 that the cached body is still current. */
+  notModified?: boolean;
+  /** Cache timestamp of the body when it was served from cache or confirmed by 304. */
+  cachedAt?: string;
+  validators?: FeedValidators;
   fetchedAt: string;
   attempts: Array<{ proxyId: ProxyAdapterId; ok: boolean; code?: string; message?: string }>;
 }
@@ -66,6 +76,14 @@ export interface ProxyFetchOptions {
   fetchImpl?: typeof fetch;
   now?: () => Date;
 }
+
+export interface ProxyCallOptions {
+  signal?: AbortSignal;
+}
+
+type AttemptResult =
+  | { body: string; contentType?: string; validators: FeedValidators }
+  | { notModified: true };
 
 function parseRetryAfter(value: string | null): number | undefined {
   if (!value) return undefined;
@@ -154,31 +172,62 @@ export class ProxyService {
     return adapters;
   }
 
-  private async attempt(adapter: ProxyAdapter, target: URL, timeoutMs: number, maxBytes: number) {
+  private async attempt(
+    adapter: ProxyAdapter,
+    target: URL,
+    timeoutMs: number,
+    maxBytes: number,
+    call: ProxyCallOptions & { conditional?: FeedValidators } = {},
+  ): Promise<AttemptResult> {
     if (adapter.id !== "direct" && !/^https:\/\//.test(adapter.buildUrl(target))) {
       throw new FeedServiceError("PROXY_FAILURE", "The proxy endpoint must use HTTPS.");
     }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const abortFromCaller = () => controller.abort();
+    if (call.signal) {
+      if (call.signal.aborted) controller.abort();
+      else call.signal.addEventListener("abort", abortFromCaller, { once: true });
+    }
     try {
+      const headers: Record<string, string> = {
+        Accept: "application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml, text/xml;q=0.9, */*;q=0.5",
+      };
+      if (adapter.id === "direct" && call.conditional) {
+        if (call.conditional.etag) headers["If-None-Match"] = call.conditional.etag;
+        if (call.conditional.lastModified) headers["If-Modified-Since"] = call.conditional.lastModified;
+      }
       const response = await this.fetchImpl(adapter.buildUrl(target), {
         method: "GET",
-        headers: { Accept: "application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml, text/xml;q=0.9, */*;q=0.5" },
+        headers,
         signal: controller.signal,
         credentials: "omit",
         redirect: "follow",
         referrerPolicy: "no-referrer",
       });
+      if (response.status === 304 && call.conditional) {
+        return { notModified: true };
+      }
       if (!response.ok) throw httpError(response);
       const body = await readWithLimit(response, maxBytes);
       const contentType = response.headers.get("content-type") ?? undefined;
       const corsError = response.headers.get("x-cors-error");
       if (corsError) throw new FeedServiceError("PROXY_FAILURE", `The proxy rejected the request: ${corsError}.`, { status: response.status });
       this.options.validate?.(body, contentType);
-      return { body, contentType };
+      return {
+        body,
+        contentType,
+        validators: {
+          etag: response.headers.get("etag") ?? undefined,
+          lastModified: response.headers.get("last-modified") ?? undefined,
+        },
+      };
     } catch (error) {
       if (error instanceof FeedServiceError) throw error;
       if (controller.signal.aborted) {
+        if (call.signal?.aborted) {
+          throw new FeedServiceError("CANCELLED", "The feed request was cancelled.");
+        }
         throw new FeedServiceError("TIMEOUT", `The feed request timed out after ${Math.round(timeoutMs / 1000)} seconds.`);
       }
       if (adapter.id === "direct") {
@@ -188,36 +237,98 @@ export class ProxyService {
       throw new FeedServiceError("PROXY_FAILURE", `${adapter.label} could not retrieve the feed.${detail}`);
     } finally {
       clearTimeout(timeout);
+      call.signal?.removeEventListener("abort", abortFromCaller);
     }
   }
 
-  async fetchFeed(input: string): Promise<ProxyFetchResult> {
+  /** Fetches an arbitrary document (e.g. an HTML homepage for feed discovery) through the adapter chain without feed validation or caching. */
+  async fetchDocument(input: string, options: ProxyCallOptions & { timeoutMs?: number; maxBytes?: number } = {}): Promise<ProxyFetchResult> {
+    const target = assertSafeFeedUrl(input);
+    const timeoutMs = options.timeoutMs ?? this.options.timeoutMs ?? 20_000;
+    const maxBytes = options.maxBytes ?? this.options.maxBytes ?? 6 * 1024 * 1024;
+    const attempts: ProxyFetchResult["attempts"] = [];
+    let lastError: FeedServiceError | undefined;
+    for (const adapter of this.adapters()) {
+      try {
+        const result = await this.attempt(adapter, target, timeoutMs, maxBytes, { signal: options.signal });
+        if ("notModified" in result) {
+          throw new FeedServiceError("HTTP_ERROR", "The document request returned 304 without a cached copy.", { status: 304 });
+        }
+        attempts.push({ proxyId: adapter.id, ok: true });
+        return {
+          body: result.body,
+          contentType: result.contentType,
+          proxyId: adapter.id,
+          fromCache: false,
+          validators: result.validators,
+          fetchedAt: this.now().toISOString(),
+          attempts,
+        };
+      } catch (error) {
+        const failure = error instanceof FeedServiceError ? error : new FeedServiceError("UNKNOWN", "The document could not be retrieved.");
+        attempts.push({ proxyId: adapter.id, ok: false, code: failure.code, message: failure.message });
+        lastError = failure;
+        if (failure.code === "CANCELLED") throw failure;
+        const definitive = failure.code === "HTTP_404" || failure.code === "HTTP_429" || failure.code === "OVERSIZED" || failure.code === "BLOCKED_URL" || failure.code === "INVALID_URL";
+        if (definitive) break;
+      }
+    }
+    throw lastError ?? new FeedServiceError("PROXY_FAILURE", "No configured proxy could retrieve the document.");
+  }
+
+  async fetchFeed(input: string, call: ProxyCallOptions = {}): Promise<ProxyFetchResult> {
     const target = assertSafeFeedUrl(input);
     const canonical = target.toString();
     const timeoutMs = this.options.timeoutMs ?? 20_000;
     const maxBytes = this.options.maxBytes ?? 6 * 1024 * 1024;
     const attempts: ProxyFetchResult["attempts"] = [];
     let lastError: FeedServiceError | undefined;
+    const cachedValidators = await this.options.cache.get(canonical).catch(() => undefined);
 
     for (const adapter of this.adapters()) {
       try {
-        const result = await this.attempt(adapter, target, timeoutMs, maxBytes);
+        const conditional = adapter.id === "direct" && cachedValidators
+          ? { etag: cachedValidators.etag, lastModified: cachedValidators.lastModified }
+          : undefined;
+        const result = await this.attempt(adapter, target, timeoutMs, maxBytes, { ...call, conditional });
+        if ("notModified" in result) {
+          if (!cachedValidators) {
+            throw new FeedServiceError("HTTP_ERROR", "The feed reported 304 but no cached copy exists locally.", { status: 304 });
+          }
+          const confirmedAt = this.now().toISOString();
+          this.options.validate?.(cachedValidators.body, cachedValidators.contentType);
+          attempts.push({ proxyId: adapter.id, ok: true, message: "Server confirmed the cached copy is current (304)." });
+          return {
+            body: cachedValidators.body,
+            contentType: cachedValidators.contentType,
+            proxyId: adapter.id,
+            fromCache: true,
+            notModified: true,
+            cachedAt: cachedValidators.fetchedAt,
+            fetchedAt: confirmedAt,
+            validators: conditional,
+            attempts,
+          };
+        }
         const fetchedAt = this.now().toISOString();
         const entry: FeedCacheEntry = {
           feedUrl: canonical,
           body: result.body,
           contentType: result.contentType,
           fetchedAt,
+          etag: result.validators.etag,
+          lastModified: result.validators.lastModified,
           source: adapter.id === "direct" ? "DIRECT" : "PROXY",
           proxyId: adapter.id,
         };
         await this.options.cache.set(entry).catch(() => undefined);
         attempts.push({ proxyId: adapter.id, ok: true });
-        return { ...result, proxyId: adapter.id, fromCache: false, fetchedAt, attempts };
+        return { body: result.body, contentType: result.contentType, proxyId: adapter.id, fromCache: false, validators: result.validators, fetchedAt, attempts };
       } catch (error) {
         const failure = error instanceof FeedServiceError ? error : new FeedServiceError("UNKNOWN", "The feed could not be retrieved.");
         attempts.push({ proxyId: adapter.id, ok: false, code: failure.code, message: failure.message });
         lastError = failure;
+        if (failure.code === "CANCELLED") throw failure;
         const definitive = failure.code === "HTTP_404" || failure.code === "HTTP_429" || failure.code === "OVERSIZED";
         if (definitive) break;
       }
@@ -233,7 +344,9 @@ export class ProxyService {
           contentType: cached.contentType,
           proxyId: cached.proxyId ?? "direct",
           fromCache: true,
+          cachedAt: cached.fetchedAt,
           fetchedAt: cached.fetchedAt,
+          validators: { etag: cached.etag, lastModified: cached.lastModified },
           attempts,
         };
       }

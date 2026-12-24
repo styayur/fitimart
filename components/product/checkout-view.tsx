@@ -7,6 +7,7 @@ import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { ProductIcon } from "@/components/product/product-icon";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { loadMotionPrefs } from "@/lib/motion-prefs";
 import { addAtomic, compareAtomic, multiplyAtomic, subtractAtomic } from "@/lib/money";
 import { quantityFor } from "@/lib/commerce";
 import type { MarketOrder } from "@/types/marketplace";
@@ -44,9 +45,10 @@ export function downloadReceipt(order: MarketOrder, language: "en" | "zh" = "en"
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function AnimatedBalance({ from, to, order, language }: { from: string; to: string; order: MarketOrder; language: "en" | "zh" }) {
-  const [value, setValue] = useState(from);
+function AnimatedBalance({ from, to, order, language, animated }: { from: string; to: string; order: MarketOrder; language: "en" | "zh"; animated: boolean }) {
+  const [value, setValue] = useState(animated ? from : to);
   useEffect(() => {
+    if (!animated) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       const reducedFrame = requestAnimationFrame(() => setValue(to));
@@ -68,7 +70,7 @@ function AnimatedBalance({ from, to, order, language }: { from: string; to: stri
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [from, to]);
+  }, [from, to, animated]);
   return <span className="balance-animated" aria-label={`${language === "zh" ? "动画显示新余额" : "Animated new balance"}: ${formatMoney(to, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern } as never, language)}`}>{formatMoney(value, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern } as never, language)}</span>;
 }
 
@@ -88,6 +90,7 @@ export function CheckoutView() {
   const [message, setMessage] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [celebrateAnimations] = useState(() => loadMotionPrefs().celebrationAnimations);
   const items = products.filter((product) => cartProductIds.includes(product.id));
   const totalAtomic = items.reduce((total, product) => addAtomic(total, multiplyAtomic(product.priceAtomic, quantityFor(cartQuantities, product.id))), "0");
   if (!hydrated) return <div className="skeleton" style={{ height: 420 }} />;
@@ -96,14 +99,14 @@ export function CheckoutView() {
     const receiptEconomy = { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern };
     return (
       <section className="purchase-success">
-        <PurchaseCelebration />
+        {celebrateAnimations ? <PurchaseCelebration /> : null}
         <div className="success-seal"><Check size={34} /></div>
         <span className="section-overline">{c("Simulated purchase complete", "模拟购买已完成")}</span>
         <h1>{t("checkout.successTitle")}</h1>
         <p>{t("checkout.successBody")}</p>
         <div className="purchase-balance-update" role="status" aria-live="polite">
           <small>{t("checkout.remaining")}</small>
-          <strong><AnimatedBalance from={before} to={order.balanceAfterAtomic} order={order} language={language} /></strong>
+          <strong><AnimatedBalance from={before} to={order.balanceAfterAtomic} order={order} language={language} animated={celebrateAnimations} /></strong>
         </div>
         <div className="receipt">
           <div className="receipt-heading"><strong>fitimart.</strong><span>{t("checkout.receipt")}</span></div>

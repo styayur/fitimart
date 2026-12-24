@@ -1,7 +1,7 @@
 "use client";
 
 import { conceptHref } from "@/lib/links";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bot,
@@ -52,12 +52,27 @@ export function CommandPalette() {
   const { products, allConcepts } = useMarketplace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+
+  const openPalette = () => {
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpen(true);
+  };
+
+  const closePalette = () => {
+    setOpen(false);
+    const target = lastFocusedRef.current;
+    lastFocusedRef.current = null;
+    if (target && target !== document.body && document.contains(target)) target.focus();
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((current) => !current);
+        if (open) closePalette();
+        else openPalette();
       }
       if (
         event.key === "/" &&
@@ -65,18 +80,18 @@ export function CommandPalette() {
         !(event.target instanceof HTMLTextAreaElement)
       ) {
         event.preventDefault();
-        setOpen(true);
+        openPalette();
       }
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && open) closePalette();
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => openPalette();
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("open-command-palette", onOpen);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("open-command-palette", onOpen);
     };
-  }, []);
+  }, [open]);
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -104,7 +119,7 @@ export function CommandPalette() {
   const shown = query.trim() ? results : staticActions;
 
   const choose = (href: string) => {
-    setOpen(false);
+    closePalette();
     setQuery("");
     router.push(href);
   };
@@ -115,7 +130,7 @@ export function CommandPalette() {
     <div
       className="command-backdrop"
       role="presentation"
-      onMouseDown={() => setOpen(false)}
+      onMouseDown={closePalette}
     >
       <div
         className="command-panel"

@@ -5,8 +5,9 @@ import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Filter, Search, SlidersHorizontal } from "lucide-react";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductCard, CompactProductRow } from "@/components/product/product-card";
 import { filterAndSortProducts } from "@/lib/search";
+import { relatedSourceCounts } from "@/lib/feed/dedupe";
 import type {
   ProductType,
   SortOption,
@@ -43,7 +44,7 @@ const sortOptions: Array<{ value: SortOption; label: string }> = [
 
 export function MarketplaceBrowser() {
   const router = useRouter();
-  const { products, allConcepts: concepts } = useMarketplace();
+  const { products, allConcepts: concepts, feedItems } = useMarketplace();
   const { language } = useLanguage();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const sortLabels: Record<string, string> = {
@@ -65,6 +66,7 @@ export function MarketplaceBrowser() {
   const tag = activeParams.get("tag") ?? "";
   const source = activeParams.get("source") ?? "ALL";
   const sort = (activeParams.get("sort") as SortOption) || "trending";
+  const view = activeParams.get("view") === "compact" ? "compact" : "storefront";
 
   const allItems = useMemo(
     () => [...products, ...concepts],
@@ -74,6 +76,7 @@ export function MarketplaceBrowser() {
     const filtered = allItems.filter((item) => source === "ALL" || (source === "RSS" && item.origin.kind === "RSS") || (source === "CURATED" && item.origin.kind === "CURATED") || (source === "FUTURE" && item.status === "FUTURE"));
     return filterAndSortProducts(filtered, { query, status, type, tag, sort });
   }, [allItems, query, status, type, tag, sort, source]);
+  const relatedCounts = useMemo(() => relatedSourceCounts(feedItems), [feedItems]);
 
   const updateParam = (key: string, value: string) => {
     const params = new URLSearchParams(activeParams.toString());
@@ -180,6 +183,24 @@ export function MarketplaceBrowser() {
           <span className="result-count">
             {results.length} {c("capabilities", "项能力")}
           </span>
+          <div className="market-view-toggle" role="group" aria-label={c("View mode", "浏览模式")}>
+            <button
+              className="market-view-button"
+              type="button"
+              aria-pressed={view === "storefront"}
+              onClick={() => updateParam("view", "")}
+            >
+              {c("Storefront", "陈列")}
+            </button>
+            <button
+              className="market-view-button"
+              type="button"
+              aria-pressed={view === "compact"}
+              onClick={() => updateParam("view", "compact")}
+            >
+              {c("Compact", "紧凑")}
+            </button>
+          </div>
           <select
             className="select-input"
             value={sort}
@@ -221,15 +242,28 @@ export function MarketplaceBrowser() {
           />
         </form>
         {results.length ? (
-          <div className="grid-products">
-            {results.map((item, index) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                featured={index === 0 && results.length > 4}
-              />
-            ))}
-          </div>
+          view === "compact" ? (
+            <ul className="grid-products-compact">
+              {results.map((item) => (
+                <CompactProductRow
+                  key={item.id}
+                  product={item}
+                  relatedSources={relatedCounts.get(item.id) ?? 0}
+                />
+              ))}
+            </ul>
+          ) : (
+            <div className="grid-products">
+              {results.map((item, index) => (
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  featured={index === 0 && results.length > 4}
+                  relatedSources={relatedCounts.get(item.id) ?? 0}
+                />
+              ))}
+            </div>
+          )
         ) : (
           <div className="empty-state">
             <div>

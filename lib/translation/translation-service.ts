@@ -30,6 +30,9 @@ export function normalizeLanguageCode(value: string | undefined): string {
   return normalized.split("-")[0] || "en";
 }
 
+/** Hard length ceiling: 10 chunks of 450 characters, matching the anonymous daily character quota. */
+export const TRANSLATION_MAX_CHARS = 4_500;
+
 export class MyMemoryTranslationProvider implements TranslationProvider {
   id = "mymemory" as const;
   label = "MyMemory";
@@ -48,6 +51,15 @@ export class MyMemoryTranslationProvider implements TranslationProvider {
     const target = normalizeLanguageCode(request.targetLanguage);
     if (!request.text.trim() || source === target) {
       return { text: request.text, translated: false, provider: this.id, cached: false };
+    }
+    if (request.text.length > TRANSLATION_MAX_CHARS) {
+      return {
+        text: request.text,
+        translated: false,
+        provider: this.id,
+        cached: false,
+        error: `Text exceeds the ${TRANSLATION_MAX_CHARS}-character translation limit; the original is kept.`,
+      };
     }
     const chunks: string[] = [];
     let remaining = request.text;
@@ -173,23 +185,76 @@ export class IndexedDbTranslationCache implements TranslationCache {
 export class TranslationService {
   private readonly provider: TranslationProvider | null;
   private readonly cache: TranslationCache;
+  private readonly maxConcurrent: number;
+  private readonly inFlight = new Map<string, Promise<TranslationResult>>();
+  private activeRequests = 0;
+  private readonly waiters: Array<() => void> = [];
 
-  constructor(provider: TranslationProvider | null, cache: TranslationCache = new IndexedDbTranslationCache()) {
+  constructor(
+    provider: TranslationProvider | null,
+    cache: TranslationCache = new IndexedDbTranslationCache(),
+    options: { maxConcurrent?: number } = {},
+  ) {
     this.provider = provider;
     this.cache = cache;
+    this.maxConcurrent = Math.max(1, options.maxConcurrent ?? 2);
   }
 
-  async translate(text: string, sourceLanguage: string, targetLanguage: string): Promise<TranslationResult> {
-    if (!this.provider) return { text, translated: false, provider: "none" };
+  /** Identical in-flight requests share one promise; distinct requests wait for a concurrency slot. */
+  translate(text: string, sourceLanguage: string, targetLanguage: string): Promise<TranslationResult> {
+    if (!this.provider) return Promise.resolve({ text, translated: false, provider: "none" });
     const source = normalizeLanguageCode(sourceLanguage);
     const target = normalizeLanguageCode(targetLanguage);
-    if (source === target) return { text, translated: false, provider: this.provider.id };
+    if (source === target) return Promise.resolve({ text, translated: false, provider: this.provider.id });
     const key = `${this.provider.id}:${source}:${target}:${stableHash(text)}:${text.length}`;
+    const existing = this.inFlight.get(key);
+    if (existing) return existing;
+    const pending = this.run(this.provider, key, text, source, target);
+    this.inFlight.set(key, pending);
+    pending.finally(() => this.inFlight.delete(key));
+    return pending;
+  }
+
+  private async run(provider: TranslationProvider, key: string, text: string, source: string, target: string): Promise<TranslationResult> {
     const cached = await this.cache.get(key);
-    if (cached) return { text: cached, translated: true, provider: this.provider.id, cached: true };
-    const result = await this.provider.translate({ text, sourceLanguage: source, targetLanguage: target });
-    if (result.translated) await this.cache.set(key, result.text);
-    return result;
+    if (cached) {
+      return { text: cached, translated: true, provider: provider.id, cached: true };
+    }
+    await this.acquireSlot();
+    try {
+      const result = await provider.translate({ text, sourceLanguage: source, targetLanguage: target });
+      if (result.translated) await this.cache.set(key, result.text);
+      return result;
+    } catch (error) {
+      return {
+        text,
+        translated: false,
+        provider: provider.id,
+        cached: false,
+        error: error instanceof Error ? error.message : "Translation failed.",
+      };
+    } finally {
+      this.releaseSlot();
+    }
+  }
+
+  private acquireSlot(): Promise<void> {
+    if (this.activeRequests < this.maxConcurrent) {
+      this.activeRequests += 1;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      this.waiters.push(() => {
+        this.activeRequests += 1;
+        resolve();
+      });
+    });
+  }
+
+  private releaseSlot(): void {
+    const next = this.waiters.shift();
+    if (next) next();
+    else this.activeRequests -= 1;
   }
 
   async clearCache() {
