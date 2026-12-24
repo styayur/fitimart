@@ -27,9 +27,15 @@
 - 主干 push CI run 51617810931：首次尝试在 check_browser.py:98 旧档案迁移等待处 WebKit `wait_for_function` 30s 超时（与已修复的 320px 溢出处不同）；重跑第二次尝试全绿（success）。记录为 CI 偶发抖动，未放宽任何断言或超时。
 - 线上实测（Chromium，styayur.github.io/fitimart，部署完成后）：/settings/ 水合后渲染 "Version 0.2.0-beta.2"；/marketplace/ Storefront→Compact 切换互换栅格且 URL 持久化 view=compact；/feeds/ 发现卡片可见；pageerrors 为空。C01 的 Pages 环节就此闭合；Tag/Release 仍待发行授权。
 
+## 发行环节执行记录（tag v0.2.0-beta.2 → 提交 017c242，2026-12-25，经维护者本人授权）
+
+- 预检：远端无同名标签（不可变标签规则无碰撞）；历史 v0.2.0-* 均为附注标签，本次同样以 `git tag -a` 打在 origin/main 顶端 017c242（满足 release.yml 的 main 祖先校验；实测 `git merge-base --is-ancestor` 对 017c242 通过，而 beta.1 标签所指 dddbff2 因 squash 合并历史现已不在 origin/main 祖先链上）；本机 `npm run check:version` 一致、工作树干净。
+- 推送标签触发 "Publish Fitimart release" run 51690007260：build（npm test/typecheck/lint/子路径构建/打包校验和）与 publish（标签 SHA 一致性、`sha256sum --check --strict`、`gh release create --prerelease --generate-notes --verify-tag`）两 job 全绿。
+- 公开产物本机复验：下载 `fitimart-v0.2.0-beta.2-pages.tar.gz`（1,556,335 B）与 `.sha256`，校验 OK；归档含 463 个文件；`settings/index.html` 内嵌 "0.2.0-beta.2" 且资源引用带 `/fitimart/_next/` 子路径前缀（Pages 子路径构建）；Release 为预发行、目标 main、自动生成说明覆盖 #63–#66。
+
 | ID | 需求 | 基线状态 | 实现位置 | 测试位置 | 验收证据 | 最终状态 |
 |---|---|---|---|---|---|---|
-| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Pages 已上线 0.2.0-beta.2（见"合并与 Pages 上线复验"）。Tag/Release 属发行时环节，尚未产生 | PARTIAL |
+| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Pages 已上线 0.2.0-beta.2（见"合并与 Pages 上线复验"）；Tag v0.2.0-beta.2 与预发行 Release 已发布并复验（见"发行环节执行记录"） | IMPLEMENTED_VERIFIED |
 | C02 | 统一验收工具链（dev/build/preview/verify/verify:full/test:browser/test:live） | PARTIAL（缺 verify:full；verify 无浏览器；2 条 lint 警告） | package.json scripts（6d4c68e 补 verify:full 并清除警告） | npm run verify:full | d3edfc4：verify 全链（check:version/test/typecheck/lint/build）与三引擎 test:browser 均实测绿；lint exit 0 无警告 | IMPLEMENTED_VERIFIED |
 | C03 | 存储与跨标签页一致性 | PARTIAL（通知+stale 重载+初始化锁已有；并发购买/降级/配额场景证据不全） | lib/storage.ts、lib/tab-sync.ts、provider（9c67047 补场景验收） | tests/wallet-storage.test.mjs、check_browser.py | d3edfc4：npm test 75/75 + 三引擎 report 含跨标签拒绝结算、配额、迁移中断（prepared 状态存活）、离线横幅检查段全绿 | IMPLEMENTED_VERIFIED |
 | C04 | 账本性能（100/1k/5k/10k） | FAILED（无压测证据） | 既有实现（lib/commerce.ts 结算、lib/storage.ts 归一化/导入导出、lib/library/collection.ts 收据扫描）；本轮补压测 | tests/ledger-perf.test.mjs | 本机实测（随本提交引入）：10k 下 normalize ≈2ms、导出+导入 ≈7ms、100 笔连续结算 ≈17ms、收据扫描 ≈2ms；100→10k 线性度断言通过，npm test 79/79 | IMPLEMENTED_VERIFIED |
@@ -60,7 +66,7 @@
 | Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 本轮（c83df4b 树）两次实跑均在首卡 FAIL：hnrss.org 当日响应缺少 Access-Control-Allow-Origin（curl 表头实测无 CORS 回显，且 TLS 间歇失败），两公共代理可达（200），应用按设计标记 Degraded；外部依赖窗口性故障，不构成实现缺陷，也未放宽断言。待上游恢复后重跑 | BLOCKED |
 | Q05 | 视觉验收 | FAILED（无系统截图与检查记录） | 随本提交：scripts/check_visual.py + package.json test:visual + ci.yml 步骤 | npm run test:visual | 本机实测：VISUAL OK，33 截图（11 页 × 1440/768/390）、42 地标检查、0 失败；report 与截图落盘 work/dependency-browser/visual/（CI artifact 已覆盖该目录） | IMPLEMENTED_VERIFIED |
 | Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 随本提交：scripts/check_perf.py；beta.1 于 v0.2.0-beta.1（dddbff2）隔离 worktree 构建 | python scripts/check_perf.py | 本机同会话交替实测：产物 +0.83%（8,399,800→8,469,609 B），单页首载 JS +1.1~3.0%；三页 load/FCP 中位数分布重叠（差值在 5 样本噪声区间内）；账本 10k 热路径个位数毫秒；记录见 docs/evidence/beta.2-performance.md | IMPLEMENTED_VERIFIED |
-| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余项：C01 发行环节（Tag/Release/Pages）、Q04（外部上游故障 BLOCKED，待窗口重跑）、C05/R08/R11 独立复核；G10 独立复审未获得 | 待 |
+| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余项：Q04（外部上游故障 BLOCKED，待窗口重跑）、C05/R08/R11 独立复核；G10 独立复审未获得 | 待 |
 
 ## 门禁判定规则
 
