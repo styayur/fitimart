@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0-beta.2 — Consolidation
+
+### Added
+
+- Release identity gate (`npm run check:version`): package.json, package-lock.json, `lib/version.ts`, and the newest CHANGELOG entry must agree before verification passes.
+- Unified verification tiers: `npm run verify` (deterministic checks + production build) and `npm run verify:full` (adds offline browser acceptance).
+- Settings panel displays the running app version.
+
+### Changed
+
+- Version metadata unified to 0.2.0-beta.2 across package.json, package-lock.json, CHANGELOG, and UI version source.
+- CHANGELOG now records the 0.2.0-beta.1 Circulation release retroactively, with its known identity gaps disclosed.
+
+## 0.2.0-beta.1 — Circulation (2026-12-23, prerelease, recorded retroactively)
+
+Release: https://github.com/styayur/fitimart/releases/tag/v0.2.0-beta.1 (prerelease, no release assets). Tag object `2481154bf35ebe22c72cf48f4c29eed8eb021fb6` → commit `dddbff2800c4e50d6b654c1cb8f75335f85cc15b`.
+
+### Added
+
+- Feed health summary (active subscriptions, total items, error count) and bulk "refresh all due" (PR #63).
+- Smooth button transitions, active-press feedback, card hover lift, and focus-visible outlines for keyboard navigation (PR #64).
+
+### Known identity gaps (fixed in 0.2.0-beta.2)
+
+- package.json still read 0.2.0-alpha.4 and package-lock.json 0.2.0-alpha.3 at the beta.1 tag.
+- The beta.1 tag commit never entered remote `main`; the release workflow run 51390461289 failed its "tag is on main" check, and the release was created manually without assets.
+- `npm run verify` did not include browser acceptance.
+
 ## 0.2.0-alpha.4 — Refinement
 
 ### Added

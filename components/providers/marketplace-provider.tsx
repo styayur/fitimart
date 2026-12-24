@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -120,40 +121,43 @@ const feedService = new FeedService();
 export function MarketplaceProvider({ children }: { children: React.ReactNode }) {
   const [state, renderState] = useState<PersistedMarketplaceState>(createInitialMarketplaceState);
   const stateRef = useRef(state);
+  const [hydrated, setHydrated] = useState(false);
   const { language, preference, setPreference } = useLanguage();
   const copy = (en: string, zh: string) => (language === "zh" ? zh : en);
   const active = useRef<Awaited<ReturnType<typeof readMarketplaceState>> | null>(null);
-  const [storageError, setStorageError] = useState("");
-  const failStorage = (error: Error) => {
+  const [storageError, setStorageError] = useState<{ kind: "quota" | "failed"; message: string } | null>(null);
+  const failStorage = useCallback((error: Error) => {
     const current = active.current;
     active.current = null;
     current?.db.close();
     setHydrated(false);
     setStorageError(error.name === "QuotaExceededError"
-      ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
-      : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + error.message);
-  };
-  const setState = (
-    update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
-  ) => {
-    if (!active.current) return Promise.resolve(false);
-    const value = typeof update === "function" ? update(stateRef.current) : update;
-    const { committed, next } = storageService.write(active.current, value);
-    // Transactions are created in event order. A failed revision invalidates all dependent writes.
-    active.current = next;
-    stateRef.current = value;
-    return committed.then(() => {
-      if (active.current) {
-        renderState(value);
-        tabSyncRef.current?.broadcast(next.revision);
-      }
-      return true;
-    }).catch((error: Error) => {
-      if (active.current) failStorage(error);
-      return false;
-    });
-  };
-  const [hydrated, setHydrated] = useState(false);
+      ? { kind: "quota", message: "" }
+      : { kind: "failed", message: error.message });
+  }, []);
+  const setState = useCallback(
+    (
+      update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
+    ) => {
+      if (!active.current) return Promise.resolve(false);
+      const value = typeof update === "function" ? update(stateRef.current) : update;
+      const { committed, next } = storageService.write(active.current, value);
+      // Transactions are created in event order. A failed revision invalidates all dependent writes.
+      active.current = next;
+      stateRef.current = value;
+      return committed.then(() => {
+        if (active.current) {
+          renderState(value);
+          tabSyncRef.current?.broadcast(next.revision);
+        }
+        return true;
+      }).catch((error: Error) => {
+        if (active.current) failStorage(error);
+        return false;
+      });
+    },
+    [failStorage],
+  );
   const [toasts, setToasts] = useState<Toast[]>([]);
   const settlementLockRef = useRef(false);
   const refreshingFeedsRef = useRef(new Set<string>());
@@ -193,7 +197,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!hydrated || state.languagePreference === preference) return;
     setState((current) => ({ ...current, languagePreference: preference }));
-  }, [hydrated, preference, state.languagePreference]);
+  }, [hydrated, preference, state.languagePreference, setState]);
 
   const notify = (message: string, kind: Toast["kind"] = "success") => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -413,7 +417,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", runDueFeeds);
     };
-  }, [hydrated]);
+  }, [hydrated, setState]);
 
   const updateFeedSubscription: MarketplaceContextValue["updateFeedSubscription"] = (subscriptionId, patch) => {
     if (!stateRef.current.feedSubscriptions.some((subscription) => subscription.id === subscriptionId)) return { ok: false, message: copy("Feed not found.", "未找到订阅源。") };
@@ -561,7 +565,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   return (
     <MarketplaceContext.Provider value={value}>
-      {storageError && <p role="alert" className="settings-message">{storageError}</p>}
+      {storageError && (
+        <p role="alert" className="settings-message">
+          {storageError.kind === "quota"
+            ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
+            : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + storageError.message}
+        </p>
+      )}
       {stale && (
         <div role="alert" className="settings-message" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <Info size={17} />

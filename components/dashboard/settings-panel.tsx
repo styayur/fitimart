@@ -6,6 +6,7 @@ import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { formatMoney } from "@/lib/format";
 import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
+import { APP_VERSION } from "@/lib/version";
 import { translationService } from "@/lib/translation/translation-service";
 import type { CurrencyKind, EconomySettings, InitialWealthMode } from "@/types/economy";
 
@@ -151,6 +152,8 @@ export function SettingsPanel() {
         </div>
         {migrationWarnings.length > 0 && <div className="migration-warning"><strong>{t("settings.migrationWarnings")}</strong><ul>{migrationWarnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div>}
       </section>
+
+      <p className="form-hint settings-version">{c("Version", "版本")} {APP_VERSION}</p>
     </div>
   );
 }

@@ -2413,6 +2413,7 @@ html[data-language="zh"] .english-break {
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings-message { border-radius: 9px; padding: 10px 12px; font-size: 11px; line-height: 1.5; background: var(--accent-soft); color: #2445b3; }
 .settings-message-error { background: #fff1f1; color: #982b2b; }
+.settings-version { margin-top: 4px; text-align: right; }
 .settings-note { display: flex; gap: 10px; align-items: start; border: 1px solid var(--border); border-radius: 12px; padding: 14px; color: var(--muted-strong); font-size: 11px; line-height: 1.65; }
 .settings-note svg { flex-shrink: 0; }
 .checkbox-row { display: flex; align-items: center; gap: 9px; font-size: 12px; }
