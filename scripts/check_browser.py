@@ -297,6 +297,27 @@ def main():
                     assert not page2.evaluate("document.documentElement.scrollWidth > window.innerWidth"), f"overflow {width} {route}"
             report["checks"].append("responsive route checks at 320px, 390px, 768px and 1280px")
             page2.screenshot(path=str(output / "mobile-feeds.png"), full_page=True)
+
+            # U02: Storefront/Compact toggle swaps grid markup, keeps URL state across reload, restores storefront.
+            page2.set_viewport_size({"width": 1440, "height": 1000})
+            page2.goto(origin + "/marketplace/", wait_until="networkidle")
+            expect(page2.locator(".grid-products").first).to_be_visible()
+            expect(page2.locator(".grid-products-compact")).to_have_count(0)
+            page2.get_by_role("button", name="Compact", exact=True).click()
+            expect(page2.locator(".grid-products-compact").first).to_be_visible()
+            expect(page2.locator(".grid-products")).to_have_count(0)
+            expect(page2).to_have_url(re.compile(r"view=compact"))
+            expect(page2.get_by_role("button", name="Compact", exact=True)).to_have_attribute("aria-pressed", "true")
+            page2.reload(wait_until="networkidle")
+            expect(page2.locator(".grid-products-compact").first).to_be_visible()
+            page2.goto(origin + "/marketplace/?view=compact", wait_until="networkidle")
+            expect(page2.locator(".grid-products-compact").first).to_be_visible()
+            page2.get_by_role("button", name="Storefront", exact=True).click()
+            expect(page2.locator(".grid-products").first).to_be_visible()
+            expect(page2.locator(".grid-products-compact")).to_have_count(0)
+            expect(page2).not_to_have_url(re.compile(r"view=compact"))
+            assert not page2.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+            report["checks"].append("storefront/compact browse modes toggle grids, persist via URL across reload and deep link")
             context2.close()
 
             # A v2 balance above Number.MAX_SAFE_INTEGER survives exactly, as do receipts.

@@ -10,7 +10,7 @@
 - `npm run check:version` → `Version identity consistent: 0.2.0-beta.2`
 - `npm test` → 75/75 通过（10 个 .test.mjs 套件；下一提交引入 tests/ledger-perf.test.mjs 后为 79/79，对应 C04 行）
 - `npm run typecheck`、`npm run lint`（exit 0，无警告）、`npm run build`（静态导出成功）
-- `npm run test:browser`（FITIMART_BROWSER=chromium|firefox|webkit 各一轮）→ `work/dependency-browser/report-{chromium,firefox,webkit}.json` 均 `ok=true`、12/12 检查、`remote=[]`、`pageerrors=[]`；视口循环 320/390/768/1280；含 OPML 回环、批量管理、429/500/代理不可用/恢复、迁移中断、跨标签拒绝结算、离线横幅场景
+- `npm run test:browser`（FITIMART_BROWSER=chromium|firefox|webkit 各一轮）→ `work/dependency-browser/report-{chromium,firefox,webkit}.json` 均 `ok=true`、13/13 检查、`remote=[]`、`pageerrors=[]`；视口循环 320/390/768/1280；含 OPML 回环、批量管理、429/500/代理不可用/恢复、迁移中断、跨标签拒绝结算、离线横幅、Storefront/Compact 双模式场景（初测于 d3edfc4 为 12/12，双模式检查段随 U02 收口提交补入后三引擎重跑均 13/13）
 - 对 d3edfc4 构建产物运行 `scripts/check_a11y.py` → `A11Y OK: all keyboard/accessibility checks passed`（exit 0；320px reflow `scrollWidth=320/320`，仅在 d3edfc4 的 CSS 修复后可达成）
 
 | ID | 需求 | 基线状态 | 实现位置 | 测试位置 | 验收证据 | 最终状态 |
@@ -33,7 +33,7 @@
 | R10 | 按需翻译 | PARTIAL（用户触发翻译+缓存+原文回退已有；自动翻译开关/并发限制/状态展示待核） | 78ec91b：lib/translation/translation-service.ts（合并窗口/并发上限/状态） | tests/translation-service.test.mjs | d3edfc4：npm test 并发限制与合并、缓存回退断言通过 | IMPLEMENTED_VERIFIED |
 | R11 | 安全与隐私 | VERIFIED_EXISTING（URL 校验/私有地址拒绝/DTD 拒绝/HTML 消毒/代理隐私说明已有） | lib/feed/url.ts、sanitize.ts、parser.ts（8d72f22 复核并更新文档） | tests/feed-services.test.mjs、tests/feed-parse-limits.test.mjs | 待复核（独立复审未开始） | 待复核 |
 | U01 | 统一视觉语言 | PARTIAL（已有基础样式；边框/嵌套/密度待整合） | f8dced9（统一圆角/克制 hover） | 截图检查（check_browser.py 产出） | 待 Q05 系统视觉验收后收口 | PARTIAL |
-| U02 | Storefront 与 Compact 双模式 | FAILED | 216943e：marketplace-browser.tsx（?view=compact + market-view-button 切换） | 行为级自动化断言缺（a11y 仅覆盖按钮可及名称） | 实现与静态导出可见，但双模式切换/持久化无测试绑定证据 | PARTIAL |
+| U02 | Storefront 与 Compact 双模式 | FAILED | 216943e：marketplace-browser.tsx（?view=compact + market-view-button 切换） | check_browser.py（双模式段，随本提交补入） | 三引擎重跑 report 13/13 含：切换互换 grid-products/grid-products-compact、aria-pressed、URL 持久化（reload 与 ?view=compact 深链）、回切清除参数、320px 无横向溢出 | IMPLEMENTED_VERIFIED |
 | U03 | 快速购买 | PARTIAL（加袋/结算/防重入已有；一键购买/批量结算/收据下载入口待核） | 2431058 结算加固；provider purchase()；checkout 收据下载 | check_browser.py | d3edfc4：三引擎 report 重复点击防护、支付失败重试、收据落盘（fitimart-receipt.txt）检查段 | IMPLEMENTED_VERIFIED |
 | U04 | 钱包体验（紧凑金额/展开精确/复制/统计） | PARTIAL（完整金额已有；紧凑显示/复制/统计缺） | 84d9181/5267d78：钱包卡紧凑显示+展开+复制；dashboard-stats | check_browser.py | d3edfc4：三引擎 report 钱包断言（与紧凑显示对齐的 5267d78 版本） | IMPLEMENTED_VERIFIED |
 | U05 | 个人收藏库 | PARTIAL（已购列表已有；检索/筛选/阅读状态/收据关联缺） | 119fc7f：lib/library.ts + app/library | tests/library-collection.test.mjs:68（归属/收藏/阅读状态/最早收据） | d3edfc4：npm test 通过（含阅读状态 sidecar 回环） | IMPLEMENTED_VERIFIED |
@@ -41,12 +41,12 @@
 | U07 | 键盘及无障碍 | PARTIAL（focus-visible/aria-label 已有；完整导航/对比度/触控目标证据缺） | 205391d：scripts/check_a11y.py + WCAG AA 修复 | scripts/check_a11y.py | d3edfc4 构建树实测：A11Y OK exit 0（A–H 段：Tab 导航/焦点可见/对比度/触控/4 视口 reflow/唯一 H1/pageerrors 空） | IMPLEMENTED_VERIFIED |
 | U08 | 统一状态体验 | PARTIAL（空态/加载/错误/toast 已有；离线/翻译失败/冲突场景待核） | b49fe02/9c67047：离线横幅 + feed 操作守卫 | check_browser.py | d3edfc4：三引擎 report 离线横幅显示/恢复、多标签冲突拒绝、故障 toast 检查段 | IMPLEMENTED_VERIFIED |
 | Q01 | 确定性测试 | PARTIAL（30 项已有；新增行为需补真实断言） | tests/*.test.mjs（10 套件） | npm test | d3edfc4：npm test 75/75 通过，全部本地确定性（fixture/路由拦截，无真实网络） | IMPLEMENTED_VERIFIED |
-| Q02 | 多浏览器验收 | FAILED（仅 Chromium；视口不全；全流程脚本未覆盖 OPML/批量/多标签异常恢复全场景） | d3edfc4：check_browser.py 三引擎 + 4 视口全流程；.github/workflows/ci.yml 三引擎步骤 | npm run test:browser | d3edfc4：report-chromium/firefox/webkit.json 各 12/12 ok=true、remote=[]、pageerrors=[]（本机三引擎实测） | IMPLEMENTED_VERIFIED |
+| Q02 | 多浏览器验收 | FAILED（仅 Chromium；视口不全；全流程脚本未覆盖 OPML/批量/多标签异常恢复全场景） | d3edfc4：check_browser.py 三引擎 + 4 视口全流程；.github/workflows/ci.yml 三引擎步骤 | npm run test:browser | report-chromium/firefox/webkit.json 各 13/13 ok=true、remote=[]、pageerrors=[]（三引擎实测，含双模式段） | IMPLEMENTED_VERIFIED |
 | Q03 | 故障注入 | PARTIAL（配额/重复提交已有；429/500/代理不可用/迁移中断/多标签竞争待补浏览器级证据） | d3edfc4：check_browser.py 故障注入与迁移中断上下文段 | npm run test:browser | d3edfc4：三引擎 report 含 429/500/代理不可用→恢复徽标、迁移中断 prepared 存活、跨标签拒绝结算检查段 | IMPLEMENTED_VERIFIED |
 | Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 待（后续单元，需真实网络执行） | 待 |
 | Q05 | 视觉验收 | FAILED（无系统截图与检查记录） | 待 | 待 | 待（后续单元；d3edfc4 已产出部分截图于 work/dependency-browser/，未构成系统验收） | 待 |
 | Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 待 | 待 | 待 | 待 |
-| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余待项（C01 发行环节、Q04–Q06、U01/U02 收口、C05/R08/R11 独立复核）；G10 独立复审未获得 | 待 |
+| G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余待项（C01 发行环节、Q04–Q06、U01 收口、C05/R08/R11 独立复核）；G10 独立复审未获得 | 待 |
 
 ## 门禁判定规则
 
