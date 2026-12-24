@@ -20,9 +20,16 @@
 - 修复：app/globals.css `.form-field` 增加 `contain: layout`（不裁剪绘制，实测保留焦点环与原生弹层，弹层打开后文档 scrollWidth 不变）。
 - 复验（本机，head 同 da811d0 + 本修复，out/ 重建）：pin 1.63.0 WebKit 溢出探针修复前 369>320 → 修复后 320=320；`FITIMART_BROWSER=webkit uv run --with playwright==1.63.0 python -I scripts/check_browser.py` PASS 13/13（report-webkit.json ok=true）；chromium 全量 `check_browser.py` PASS；`scripts/check_visual.py` VISUAL OK 33 截图 42 检查 0 失败。
 
+## 合并与 Pages 上线复验（squash 提交 9dc5059，2026-12-24）
+
+- PR #65 全部检查绿后由维护者授权 squash 合并（auto-merge 机器人因本 PR 触及 `.github/workflows/` 依 trust_root 策略拒绝代持启用，属预期行为，非门禁失败）。
+- 合并触发 "Deploy Fitimart to GitHub Pages" run 51617810930 success；Post-merge dispatch 仅为缺省兜底（本次 push 事件已直接触发部署，其 skipped 无缺口）。
+- 主干 push CI run 51617810931：首次尝试在 check_browser.py:98 旧档案迁移等待处 WebKit `wait_for_function` 30s 超时（与已修复的 320px 溢出处不同）；重跑第二次尝试全绿（success）。记录为 CI 偶发抖动，未放宽任何断言或超时。
+- 线上实测（Chromium，styayur.github.io/fitimart，部署完成后）：/settings/ 水合后渲染 "Version 0.2.0-beta.2"；/marketplace/ Storefront→Compact 切换互换栅格且 URL 持久化 view=compact；/feeds/ 发现卡片可见；pageerrors 为空。C01 的 Pages 环节就此闭合；Tag/Release 仍待发行授权。
+
 | ID | 需求 | 基线状态 | 实现位置 | 测试位置 | 验收证据 | 最终状态 |
 |---|---|---|---|---|---|---|
-| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Tag/Release/Pages 属发行时环节，尚未产生 | PARTIAL |
+| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Pages 已上线 0.2.0-beta.2（见"合并与 Pages 上线复验"）。Tag/Release 属发行时环节，尚未产生 | PARTIAL |
 | C02 | 统一验收工具链（dev/build/preview/verify/verify:full/test:browser/test:live） | PARTIAL（缺 verify:full；verify 无浏览器；2 条 lint 警告） | package.json scripts（6d4c68e 补 verify:full 并清除警告） | npm run verify:full | d3edfc4：verify 全链（check:version/test/typecheck/lint/build）与三引擎 test:browser 均实测绿；lint exit 0 无警告 | IMPLEMENTED_VERIFIED |
 | C03 | 存储与跨标签页一致性 | PARTIAL（通知+stale 重载+初始化锁已有；并发购买/降级/配额场景证据不全） | lib/storage.ts、lib/tab-sync.ts、provider（9c67047 补场景验收） | tests/wallet-storage.test.mjs、check_browser.py | d3edfc4：npm test 75/75 + 三引擎 report 含跨标签拒绝结算、配额、迁移中断（prepared 状态存活）、离线横幅检查段全绿 | IMPLEMENTED_VERIFIED |
 | C04 | 账本性能（100/1k/5k/10k） | FAILED（无压测证据） | 既有实现（lib/commerce.ts 结算、lib/storage.ts 归一化/导入导出、lib/library/collection.ts 收据扫描）；本轮补压测 | tests/ledger-perf.test.mjs | 本机实测（随本提交引入）：10k 下 normalize ≈2ms、导出+导入 ≈7ms、100 笔连续结算 ≈17ms、收据扫描 ≈2ms；100→10k 线性度断言通过，npm test 79/79 | IMPLEMENTED_VERIFIED |
