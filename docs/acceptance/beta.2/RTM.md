@@ -43,7 +43,7 @@
 | Q01 | 确定性测试 | PARTIAL（30 项已有；新增行为需补真实断言） | tests/*.test.mjs（10 套件） | npm test | d3edfc4：npm test 75/75 通过，全部本地确定性（fixture/路由拦截，无真实网络） | IMPLEMENTED_VERIFIED |
 | Q02 | 多浏览器验收 | FAILED（仅 Chromium；视口不全；全流程脚本未覆盖 OPML/批量/多标签异常恢复全场景） | d3edfc4：check_browser.py 三引擎 + 4 视口全流程；.github/workflows/ci.yml 三引擎步骤 | npm run test:browser | report-chromium/firefox/webkit.json 各 13/13 ok=true、remote=[]、pageerrors=[]（三引擎实测，含双模式段） | IMPLEMENTED_VERIFIED |
 | Q03 | 故障注入 | PARTIAL（配额/重复提交已有；429/500/代理不可用/迁移中断/多标签竞争待补浏览器级证据） | d3edfc4：check_browser.py 故障注入与迁移中断上下文段 | npm run test:browser | d3edfc4：三引擎 report 含 429/500/代理不可用→恢复徽标、迁移中断 prepared 存活、跨标签拒绝结算检查段 | IMPLEMENTED_VERIFIED |
-| Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 待（后续单元，需真实网络执行） | 待 |
+| Q04 | 真实联网验收 | FAILED（证据停留在 2026-11-07；本轮未重跑） | tests/live-feeds.spec.py | npm run test:live / live-feeds 工作流 | 本轮（c83df4b 树）两次实跑均在首卡 FAIL：hnrss.org 当日响应缺少 Access-Control-Allow-Origin（curl 表头实测无 CORS 回显，且 TLS 间歇失败），两公共代理可达（200），应用按设计标记 Degraded；外部依赖窗口性故障，不构成实现缺陷，也未放宽断言。待上游恢复后重跑 | BLOCKED |
 | Q05 | 视觉验收 | FAILED（无系统截图与检查记录） | 待 | 待 | 待（后续单元；d3edfc4 已产出部分截图于 work/dependency-browser/，未构成系统验收） | 待 |
 | Q06 | 性能对比 | FAILED（无 beta.1/beta.2 对比数据） | 待 | 待 | 待 | 待 |
 | G01–G10 | 发行门禁 | 见各单项 | — | — | G01 依赖剩余待项（C01 发行环节、Q04–Q06、U01 收口、C05/R08/R11 独立复核）；G10 独立复审未获得 | 待 |
