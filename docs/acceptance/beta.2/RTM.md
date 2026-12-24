@@ -13,6 +13,13 @@
 - `npm run test:browser`（FITIMART_BROWSER=chromium|firefox|webkit 各一轮）→ `work/dependency-browser/report-{chromium,firefox,webkit}.json` 均 `ok=true`、13/13 检查、`remote=[]`、`pageerrors=[]`；视口循环 320/390/768/1280；含 OPML 回环、批量管理、429/500/代理不可用/恢复、迁移中断、跨标签拒绝结算、离线横幅、Storefront/Compact 双模式场景（初测于 d3edfc4 为 12/12，双模式检查段随 U02 收口提交补入后三引擎重跑均 13/13）
 - 对 d3edfc4 构建产物运行 `scripts/check_a11y.py` → `A11Y OK: all keyboard/accessibility checks passed`（exit 0；320px reflow `scrollWidth=320/320`，仅在 d3edfc4 的 CSS 修复后可达成）
 
+## PR #65 CI 反馈补记（head da811d0，2026-12-24，修复随本提交）
+
+- CI run 51602296697 `verify` 在 "Offline browser acceptance (WebKit)" 失败：scripts/check_browser.py:297 `AssertionError: overflow 320 settings/`；Chromium/Firefox 同断言通过。
+- 根因：`.form-field`（grid label）内初始财富 `<select>` 的最长选项文本（约 43 字符）在 WebKit 中把固有宽度计入祖先滚动溢出；对控件本身设 `min-width: 0` 或 `overflow: hidden` 均无效，仅切断 label 溢出传播可解。CI 固定 playwright==1.63.0（Linux WebKit）复现，本机最新 WebKit 构建不复现，故初测漏检。
+- 修复：app/globals.css `.form-field` 增加 `contain: layout`（不裁剪绘制，实测保留焦点环与原生弹层，弹层打开后文档 scrollWidth 不变）。
+- 复验（本机，head 同 da811d0 + 本修复，out/ 重建）：pin 1.63.0 WebKit 溢出探针修复前 369>320 → 修复后 320=320；`FITIMART_BROWSER=webkit uv run --with playwright==1.63.0 python -I scripts/check_browser.py` PASS 13/13（report-webkit.json ok=true）；chromium 全量 `check_browser.py` PASS；`scripts/check_visual.py` VISUAL OK 33 截图 42 检查 0 失败。
+
 | ID | 需求 | 基线状态 | 实现位置 | 测试位置 | 验收证据 | 最终状态 |
 |---|---|---|---|---|---|---|
 | C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | FAILED（package=alpha.4，lock=alpha.3，CHANGELOG 缺 beta.1，beta.1 标签不在远端 main） | 6d4c68e | scripts/check-version.mjs | d3edfc4：check:version 输出一致（见证据基线）；CHANGELOG 含 0.2.0-beta.2 节。Tag/Release/Pages 属发行时环节，尚未产生 | PARTIAL |

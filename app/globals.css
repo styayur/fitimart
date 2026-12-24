@@ -229,7 +229,7 @@ button { cursor: pointer; }
 .step-button[data-active="true"] { border-left-color: var(--future-accent); color: var(--foreground); font-weight: 650; }
 .lab-panel { padding: 26px; }
 .lab-preview { position: sticky; top: 92px; }
-.form-field { display: grid; gap: 8px; margin-bottom: 18px; }
+.form-field { display: grid; gap: 8px; margin-bottom: 18px; contain: layout; }
 .form-field label { font-size: 12px; font-weight: 640; }
 .form-input, .form-textarea, .form-select { width: 100%; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface-raised); padding: 11px 12px; color: var(--foreground); font-size: 13px; }
 .form-textarea { min-height: 112px; resize: vertical; line-height: 1.55; }
