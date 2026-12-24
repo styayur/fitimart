@@ -88,7 +88,18 @@ def main():
             assert initial_state["economy"]["initialWealthMode"] == "random", initial_state["economy"]
             assert 1_000_000 * ATOMIC <= initial_balance <= 10**18, initial_balance
             assert initial_balance % ATOMIC == 0, initial_balance
-            expect(page.locator(".wallet-button")).to_contain_text(format_money(initial_state["economy"]["initialCreditAtomic"], initial_state["economy"], "en-US"))
+            wallet_button = page.locator(".wallet-button")
+            exact = format_money(initial_state["economy"]["initialCreditAtomic"], initial_state["economy"], "en-US")
+            expect(wallet_button).to_have_attribute("aria-label", f"Wallet: {exact}")
+            expected_compact = page.evaluate(
+                """({ major, economy }) => {
+                  const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(major);
+                  const currency = economy.currencyLabel || economy.currencyCode;
+                  return economy.displayPattern.replaceAll("{amount}", compact).replaceAll("{currency}", currency);
+                }""",
+                {"major": int(initial_state["economy"]["initialCreditAtomic"]) / ATOMIC, "economy": initial_state["economy"]},
+            )
+            expect(wallet_button).to_contain_text(expected_compact)
             page.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
             wait_market(page, "cartProductIds?.length === 1")
             page.goto(origin + "/checkout/", wait_until="networkidle")
