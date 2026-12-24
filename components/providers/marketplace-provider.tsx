@@ -164,6 +164,19 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const refreshingFeedsRef = useRef(new Set<string>());
   const [stale, setStale] = useState(false);
   const tabSyncRef = useRef<TabSync | null>(null);
+  // Must start false to match the static export: Node 21+ has a global navigator without onLine,
+  // so reading it during prerender would bake the banner into the HTML and break hydration.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -346,6 +359,11 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const addFeed = async (input: AddFeedInput): Promise<FeedActionResult> => {
+    if (!navigator.onLine) {
+      const message = copy("You're offline. Reconnect to add or refresh feeds.", "当前离线。重新联网后才能添加或刷新订阅源。");
+      notify(message, "error");
+      return { ok: false, message };
+    }
     try {
       const before = stateRef.current;
       const result = await feedService.addSubscription(before, input);
@@ -368,6 +386,11 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   };
 
   const refreshFeed = async (subscriptionId: string, force = true): Promise<FeedActionResult> => {
+    if (!navigator.onLine) {
+      const message = copy("You're offline. Reconnect to refresh feeds.", "当前离线。重新联网后才能刷新订阅源。");
+      notify(message, "error");
+      return { ok: false, message };
+    }
     if (refreshingFeedsRef.current.has(subscriptionId)) return { ok: false, message: copy("This feed is already refreshing.", "该订阅源正在刷新。") };
     refreshingFeedsRef.current.add(subscriptionId);
     try {
@@ -587,6 +610,14 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
             ? copy("Storage full. Reload before continuing.", "存储空间不足，请释放空间后刷新。")
             : copy("Storage failed. Reload before continuing. ", "存储失败，请刷新后再操作。") + storageError.message}
         </p>
+      )}
+      {offline && (
+        <div role="alert" className="settings-message">
+          {copy(
+            "You're offline. Local data, purchases and receipts keep working; feed refresh and translation resume when you reconnect.",
+            "当前离线。本地数据、购买与收据不受影响；订阅刷新与翻译将在重新联网后恢复。",
+          )}
+        </div>
       )}
       {stale && (
         <div role="alert" className="settings-message" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
