@@ -112,8 +112,14 @@ def main():
             rival.get_by_role("checkbox").check()
             pay.click()
             rival.get_by_role("button", name=re.compile(r"^Pay")).click()
-            expect(rival.locator(".settings-message[role=alert]")).to_contain_text("another tab")
+            expect(rival.locator(".settings-message", has_text="Market changed in another tab.")).to_be_visible()
+            rival_state = rival.evaluate(READ)
+            assert len(rival_state["orders"]) == 1, rival_state["orders"]
             rival.close()
+            main_state = page.evaluate(READ)
+            assert len(main_state["orders"]) == 1, main_state["orders"]
+            assert main_state["wallet"]["balanceAtomic"] == str(initial_balance - 480 * ATOMIC)
+            assert rival_state["wallet"]["balanceAtomic"] == main_state["wallet"]["balanceAtomic"]
             expect(page.locator(".purchase-success")).to_be_visible()
             expect(page.locator(".coin-burst")).to_have_count(7)
             animation_name = page.locator(".coin-burst").first.evaluate("el => getComputedStyle(el).animationName")
@@ -299,6 +305,37 @@ def main():
             assert not remote3
             report["checks"].append("fresh zh-CN browser profile selected Chinese automatically")
             context3.close()
+
+            # Offline awareness (U08): banner appears on disconnect, local purchase still
+            # settles, feed operations short-circuit with a guard message, banner clears on reconnect.
+            context4, remote4 = make_context(browser)
+            page4 = context4.new_page()
+            errors4 = []
+            page4.on("pageerror", lambda error: errors4.append(str(error)))
+            page4.goto(origin + "/", wait_until="networkidle")
+            offline_banner = page4.locator(".settings-message", has_text="Local data, purchases and receipts keep working")
+            expect(offline_banner).to_have_count(0)
+            page4.goto(origin + "/marketplace/", wait_until="networkidle")
+            page4.get_by_role("button", name="Add OpenAI API to bag", exact=True).click()
+            wait_market(page4, "cartProductIds?.length === 1")
+            page4.goto(origin + "/feeds/", wait_until="networkidle")
+            context4.set_offline(True)
+            page4.wait_for_function("() => navigator.onLine === false")
+            page4.evaluate("window.dispatchEvent(new Event('offline'))")
+            expect(offline_banner).to_be_visible()
+            page4.get_by_placeholder("https://example.com/feed.xml").fill("https://example.com/feed.xml")
+            page4.get_by_role("button", name="Add feed", exact=True).click()
+            expect(page4.locator(".toast-region .toast", has_text="Reconnect to add or refresh feeds.")).to_be_visible()
+            offline_state = page4.evaluate(READ)
+            assert offline_state["feedSubscriptions"] == [], offline_state["feedSubscriptions"]
+            context4.set_offline(False)
+            page4.wait_for_function("() => navigator.onLine === true")
+            page4.evaluate("window.dispatchEvent(new Event('online'))")
+            expect(offline_banner).to_have_count(0)
+            assert not remote4, remote4
+            assert not errors4, errors4
+            report["checks"].append("offline banner shows, bag add persists, feed add guarded, banner clears on reconnect")
+            context4.close()
             browser.close()
 
         report.update(ok=True, remote_requests=[], page_errors=[], limits=["Offline build acceptance uses synthetic state; live feeds are tested separately by tests/live-feeds.spec.py."])
