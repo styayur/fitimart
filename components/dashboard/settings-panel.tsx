@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Database, Download, Gauge, Languages, RotateCcw, ShieldCheck, Upload } from "lucide-react";
+import { Database, Download, Gauge, Languages, RotateCcw, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { formatMoney } from "@/lib/format";
+import { loadMotionPrefs, saveMotionPrefs, type MotionPrefs } from "@/lib/motion-prefs";
 import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
 import { APP_VERSION } from "@/lib/version";
 import { translationService } from "@/lib/translation/translation-service";
@@ -45,6 +46,7 @@ export function SettingsPanel() {
   const [message, setMessage] = useState("");
   const [messageKind, setMessageKind] = useState<"success" | "error">("success");
   const importRef = useRef<HTMLInputElement>(null);
+  const [motionPrefs, setMotionPrefs] = useState<MotionPrefs>(() => loadMotionPrefs());
 
 
   const showMessage = (text: string, kind: "success" | "error" = "success") => {
@@ -145,6 +147,26 @@ export function SettingsPanel() {
         </p>
         <p className="form-hint">{t("settings.translationNotice")}</p>
         <button className="button" type="button" onClick={async () => { await translationService.clearCache(); showMessage(c("Translation cache cleared.", "翻译缓存已清除。")); }}>{t("settings.clearTranslationCache")}</button>
+      </section>
+
+      <section className="card settings-card">
+        <div className="eyebrow"><Sparkles size={13} /> {c("Motion and feedback", "动效与反馈")}</div>
+        <h2>{c("Celebrations, on your terms.", "庆祝动效，由你决定。")}</h2>
+        <div className="settings-fields">
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={motionPrefs.celebrationAnimations}
+              onChange={(event) => {
+                const next: MotionPrefs = { celebrationAnimations: event.target.checked };
+                setMotionPrefs(next);
+                saveMotionPrefs(next);
+              }}
+            />
+            <span>{c("Show the coin celebration after a successful purchase", "购买成功后显示金币庆祝动画")}</span>
+          </label>
+          <p className="form-hint">{c("Only successful settlements celebrate — failures never animate. Your system's reduced-motion setting is always respected.", "只有结算成功才会庆祝——失败绝不播放动画。系统的“减弱动态效果”设置始终生效。")}</p>
+        </div>
       </section>
 
       <section className="card settings-card">

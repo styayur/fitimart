@@ -26,6 +26,7 @@ import { collectionService } from "@/lib/services/collection-service";
 import { orderService } from "@/lib/services/order-service";
 import { walletService } from "@/lib/services/wallet-service";
 import { catalogService } from "@/lib/catalog-service";
+import { loadMotionPrefs } from "@/lib/motion-prefs";
 import { FeedService, type AddFeedInput } from "@/lib/feed/feed-service";
 import { translationService } from "@/lib/translation/translation-service";
 import { TabSync } from "@/lib/tab-sync";
@@ -280,7 +281,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         return { ok: false, totalAtomic: result.totalAtomic, message };
       }
       if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
-      notify(copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。"));
+      notify(loadMotionPrefs().celebrationAnimations
+        ? copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。")
+        : copy("Purchase complete.", "购买完成。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };
     } catch {
       // settle is pure and setState only runs after a successful settle, so nothing was charged.
