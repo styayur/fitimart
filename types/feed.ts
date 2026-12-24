@@ -3,7 +3,7 @@ import type { AtomicAmount } from "@/types/economy";
 export type FeedFormat = "RSS" | "ATOM" | "JSON_FEED" | "UNKNOWN";
 export type FeedContentType = "ARTICLE" | "IDEA" | "PRODUCT" | "RESEARCH" | "PROJECT" | "OTHER";
 export type FeedImportStatus = "IMPORTED" | "UPDATED" | "UNCHANGED" | "FAILED";
-export type FeedStatus = "IDLE" | "REFRESHING" | "READY" | "STALE" | "ERROR" | "BACKOFF";
+export type FeedStatus = "IDLE" | "REFRESHING" | "READY" | "STALE" | "ERROR" | "BACKOFF" | "PAUSED" | "DEGRADED";
 export type ProxyAdapterId = "direct" | "cors-dev" | "cors-tools" | "custom";
 
 export type FeedErrorCode =
@@ -22,6 +22,7 @@ export type FeedErrorCode =
   | "MALFORMED_CONTENT"
   | "PROXY_FAILURE"
   | "CACHE_MISS"
+  | "CANCELLED"
   | "UNKNOWN";
 
 export interface FeedFailure {
@@ -91,6 +92,12 @@ export interface FeedRefreshState {
   usedCache: boolean;
   /** True when the source contained more items than the local parse limit. */
   truncated?: boolean;
+  /** True when the server answered 304 and the cached body was confirmed current. */
+  notModified?: boolean;
+  /** When the body came from cache, its cache timestamp. */
+  cachedAt?: string;
+  /** How the most recent body was delivered. */
+  deliveryPath?: "direct" | "proxy" | "cache";
 }
 
 export interface ProxySettings {

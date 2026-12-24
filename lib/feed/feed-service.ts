@@ -39,6 +39,8 @@ export interface FeedRefreshResult {
   subscriptionId: string;
   status: FeedRefreshState;
   error?: FeedFailure;
+  /** True when the URL was already subscribed and the existing subscription was refreshed in place. */
+  duplicate?: boolean;
 }
 
 function failureFrom(error: unknown): FeedFailure {
@@ -49,10 +51,11 @@ function failureFrom(error: unknown): FeedFailure {
   return { code: "UNKNOWN", message: "The feed could not be refreshed.", at };
 }
 
-function nextBackoff(failure: FeedFailure, failureCount: number): string {
+function nextBackoff(failure: FeedFailure, failureCount: number, random: () => number): string {
   const requested = failure.retryAfterMs;
   const base = BACKOFF_MS[Math.min(Math.max(0, failureCount - 1), BACKOFF_MS.length - 1)];
-  return new Date(Date.now() + Math.max(requested ?? 0, base)).toISOString();
+  const jittered = Math.round(base * (0.8 + random() * 0.4));
+  return new Date(Date.now() + Math.max(requested ?? 0, jittered)).toISOString();
 }
 
 function itemsChanged(existing: FeedItem, next: Omit<FeedItem, "importStatus">): boolean {
@@ -63,16 +66,19 @@ export interface FeedServiceOptions {
   cache?: FeedCache;
   proxyFactory?: (settings: ProxySettings) => ProxyService;
   now?: () => Date;
+  random?: () => number;
 }
 
 export class FeedService {
   private readonly cache: FeedCache;
   private readonly proxyFactory: (settings: ProxySettings) => ProxyService;
   private readonly now: () => Date;
+  private readonly random: () => number;
 
   constructor(options: FeedServiceOptions = {}) {
     this.cache = options.cache ?? new IndexedDbFeedCache();
     this.now = options.now ?? (() => new Date());
+    this.random = options.random ?? Math.random;
     this.proxyFactory = options.proxyFactory ?? ((settings) => new ProxyService({
       proxySettings: settings,
       cache: this.cache,
@@ -139,7 +145,7 @@ export class FeedService {
         },
       },
     };
-    return this.refresh(nextState, draft.subscription.id, { force: true });
+    return { ...(await this.refresh(nextState, draft.subscription.id, { force: true })), duplicate: Boolean(existing) };
   }
 
   isDue(subscription: FeedSubscription, refreshState: FeedRefreshState | undefined, now = this.now()): boolean {
@@ -158,6 +164,26 @@ export class FeedService {
     const subscription = state.feedSubscriptions.find((entry) => entry.id === subscriptionId);
     if (!subscription) throw new Error("Feed subscription not found.");
     const previous = state.feedRefreshStates[subscriptionId];
+    const defaults: FeedRefreshState = {
+      subscriptionId,
+      status: "IDLE",
+      failureCount: 0,
+      importedCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      usedCache: false,
+    };
+    if (!subscription.enabled && !options.force) {
+      const paused: FeedRefreshState = { ...(previous ?? defaults), subscriptionId, status: "PAUSED" };
+      return {
+        state: {
+          ...state,
+          feedRefreshStates: { ...state.feedRefreshStates, [subscriptionId]: paused },
+        },
+        subscriptionId,
+        status: paused,
+      };
+    }
     if (!options.force && previous?.nextAttemptAt && new Date(previous.nextAttemptAt).getTime() > this.now().getTime()) {
       return { state, subscriptionId, status: previous };
     }
@@ -187,6 +213,8 @@ export class FeedService {
         format: parsed.format,
         language: parsed.language,
         lastFetchedAt: fetchedAt,
+        etag: result.validators?.etag,
+        lastModified: result.validators?.lastModified,
       };
       const existingItems = new Map(state.feedItems.map((item) => [item.stableKey, item]));
       const nextItems: FeedItem[] = [];
@@ -230,20 +258,24 @@ export class FeedService {
       const retainedItems = [...existingItems.values()];
       const title = subscription.title === new URL(subscription.feedUrl).hostname ? parsed.title : subscription.title;
       const updatedSubscription = { ...subscription, title, updatedAt: now };
+      const degraded = !result.fromCache && !result.notModified && (result.proxyId !== "direct" || parsed.truncated);
       const refreshState: FeedRefreshState = {
         subscriptionId,
-        status: result.fromCache ? "STALE" : "READY",
+        status: result.fromCache && !result.notModified ? "STALE" : degraded ? "DEGRADED" : "READY",
         lastAttemptAt: now,
         lastSuccessAt: fetchedAt,
-        failureCount: result.fromCache ? 1 : 0,
-        nextAttemptAt: result.fromCache
+        failureCount: result.fromCache && !result.notModified ? 1 : 0,
+        nextAttemptAt: result.fromCache && !result.notModified
           ? new Date(this.now().getTime() + BACKOFF_MS[0]).toISOString()
           : new Date(this.now().getTime() + subscription.refreshIntervalMinutes * 60_000).toISOString(),
         importedCount,
         updatedCount,
         unchangedCount,
-        usedCache: result.fromCache,
+        usedCache: result.fromCache && !result.notModified,
         truncated: parsed.truncated,
+        notModified: result.notModified,
+        cachedAt: result.cachedAt,
+        deliveryPath: result.notModified || result.fromCache ? "cache" : result.proxyId === "direct" ? "direct" : "proxy",
       };
       return {
         state: {
@@ -268,7 +300,7 @@ export class FeedService {
         lastAttemptAt: now,
         lastSuccessAt: previous?.lastSuccessAt,
         failureCount,
-        nextAttemptAt: nextBackoff(failure, failureCount),
+        nextAttemptAt: nextBackoff(failure, failureCount, this.random),
         lastFailure: failure,
       };
       return {
