@@ -924,23 +924,79 @@ h3 {
   color: var(--foreground);
   padding: 10px;
 }
-.compact-shop-card {
+.market-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.market-view-button {
+  padding: 7px 13px;
+  font-size: 11px;
+  background: white;
+  color: var(--muted);
+  border: 0;
+  cursor: pointer;
+}
+.market-view-button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: white;
+}
+.grid-products-compact {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.compact-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
   background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
-.compact-shop-card small {
+.compact-row-main {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.compact-row-main a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.compact-row-main small {
   display: block;
+  margin-top: 2px;
   font-size: 10px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
-.compact-shop-card > span {
-  margin-left: auto;
+.compact-row-related {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.compact-row-price {
   font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.compact-quick-add {
+  width: 30px;
+  height: 30px;
+}
+@media (max-width: 600px) {
+  .compact-row-main {
+    flex-basis: 100%;
+  }
 }
 .commerce-page,
 .wallet-page {

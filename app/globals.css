@@ -196,7 +196,7 @@ button { cursor: pointer; }
 .filter-option { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-strong); font-size: 12px; text-align: left; }
 .filter-option:hover, .filter-option[data-active="true"] { background: var(--surface-hover); color: var(--foreground); }
 .filter-option[data-active="true"] { font-weight: 650; }
-.market-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.market-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .mobile-filter-button { display: none !important; }
 .modal-panel { width: min(92vw, 520px); padding: 24px; }
 .step-button:disabled { cursor: not-allowed; opacity: .45; }
@@ -315,7 +315,7 @@ button { cursor: pointer; }
   .grid-products, .grid-three { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .featured-card { grid-column: span 2; }
   .category-strip { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .market-layout { grid-template-columns: 1fr; }
+  .market-layout { grid-template-columns: minmax(0, 1fr); }
   .mobile-filter-button { display: inline-flex !important; }
   .filter-panel { position: static; display: none; }
   .filter-panel[data-open="true"] { display: block; }
