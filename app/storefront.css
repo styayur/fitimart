@@ -2566,8 +2566,13 @@ html[data-language="zh"] .english-break {
 }
 @media (max-width: 420px) {
   .orbit-one {
-    width: 91%;
-    left: 4.5%;
+    width: 85%;
+    left: 7.5%;
+    height: 60%;
+    top: 22%;
+  }
+  .topup-options {
+    flex-wrap: wrap;
   }
 }
 
