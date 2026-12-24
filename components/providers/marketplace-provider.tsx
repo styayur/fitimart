@@ -53,7 +53,7 @@ type PurchaseResult = {
   order?: MarketOrder;
 };
 type ActionResult = { ok: boolean; message: string };
-type FeedActionResult = ActionResult & { refreshState?: FeedRefreshState };
+type FeedActionResult = ActionResult & { refreshState?: FeedRefreshState; duplicate?: boolean };
 
 interface MarketplaceContextValue {
   hydrated: boolean;
@@ -348,6 +348,10 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         notify(result.error.message, "error");
         return { ok: false, message: result.error.message, refreshState: result.status };
       }
+      if (result.duplicate) {
+        notify(copy("This feed was already subscribed; it was refreshed instead.", "该订阅源已存在，已改为刷新。"), "info");
+        return { ok: true, message: copy("Feed already subscribed; refreshed.", "订阅源已存在，已刷新。"), refreshState: result.status, duplicate: true };
+      }
       notify(copy("Feed added and validated.", "订阅源已添加并通过验证。"));
       return { ok: true, message: copy("Feed added.", "订阅源已添加。"), refreshState: result.status };
     } catch (error) {
@@ -371,10 +375,16 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       const truncationNote = result.status.truncated
         ? copy(" The source had more items than the local limit.", " 源端条目超过本地解析上限。")
         : "";
+      const confirmationNote = result.status.notModified
+        ? copy(" The server confirmed the cached copy is still current.", " 服务器确认缓存内容仍是最新的。")
+        : "";
+      const degradationNote = result.status.status === "DEGRADED"
+        ? copy(" Delivered through a fallback path.", " 已通过回退通道获取。")
+        : "";
       notify(
         result.status.usedCache
           ? copy("Live refresh failed; cached feed content was recovered.", "实时刷新失败，已恢复缓存内容。")
-          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.${truncationNote}`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。${truncationNote}`),
+          : copy(`Feed refreshed: ${result.status.importedCount} new, ${result.status.updatedCount} updated.${truncationNote}${confirmationNote}${degradationNote}`, `订阅源已刷新：新增 ${result.status.importedCount} 条，更新 ${result.status.updatedCount} 条。${truncationNote}${confirmationNote}${degradationNote}`),
         result.status.usedCache ? "info" : "success",
       );
       return { ok: true, message: copy("Feed refreshed.", "订阅源已刷新。"), refreshState: result.status };
@@ -426,14 +436,14 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       feedSubscriptions: current.feedSubscriptions.map((subscription) => subscription.id === subscriptionId
         ? { ...subscription, ...patch, updatedAt: new Date().toISOString() }
         : subscription),
-      feedRefreshStates: patch.enabled === false
-        ? {
+      feedRefreshStates: patch.enabled === undefined
+        ? current.feedRefreshStates
+        : {
             ...current.feedRefreshStates,
             [subscriptionId]: current.feedRefreshStates[subscriptionId]
-              ? { ...current.feedRefreshStates[subscriptionId], status: "IDLE", nextAttemptAt: undefined }
+              ? { ...current.feedRefreshStates[subscriptionId], status: patch.enabled ? "IDLE" : "PAUSED" }
               : current.feedRefreshStates[subscriptionId],
-          }
-        : current.feedRefreshStates,
+          },
     }));
     return { ok: true, message: copy("Subscription updated.", "订阅已更新。") };
   };
