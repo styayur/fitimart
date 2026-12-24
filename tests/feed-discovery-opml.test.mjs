@@ -290,7 +290,7 @@ test("a successful proxy-only refresh is reported as DEGRADED with a delivery pa
   assert.equal(added.status.deliveryPath, "proxy");
 });
 
-test("a direct truncating refresh is DEGRADED while a plain direct refresh is READY", async () => {
+test("a plain direct refresh is READY with a direct delivery path", async () => {
   const service = feedServiceFixture({ body: rss, contentType: "application/rss+xml", proxyId: "direct", fromCache: false, fetchedAt: now().toISOString(), attempts: [] });
   const added = await service.addSubscription(createInitialMarketplaceState(), { feedUrl: FEED_URL });
   assert.equal(added.status.status, "READY");
