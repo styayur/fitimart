@@ -282,6 +282,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
       notify(copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };
+    } catch {
+      // settle is pure and setState only runs after a successful settle, so nothing was charged.
+      return { ok: false, totalAtomic: "0", message: copy("Settlement failed unexpectedly. Your bag and wallet were not changed — please retry.", "结算意外失败，购物袋与钱包未被改动，请重试。") };
     } finally {
       settlementLockRef.current = false;
     }
