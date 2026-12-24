@@ -53,6 +53,15 @@ jobs:
         run: python scripts/check_browser.py
       - name: Systematic visual acceptance
         run: python scripts/check_visual.py
+      - name: Keyboard and accessibility audit
+        run: |
+          node scripts/serve-static.mjs &
+          SERVER_PID=$!
+          for i in $(seq 1 20); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          python scripts/check_a11y.py
+          STATUS=$?
+          kill $SERVER_PID
+          exit $STATUS
       - name: Static export under GitHub Pages subpath
         env:
           NEXT_PUBLIC_BASE_PATH: /fitimart
