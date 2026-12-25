@@ -95,6 +95,27 @@ test("feed service deduplicates repeated items and preserves one subscription", 
   assert.equal(second.state.feedItems[0].productId, first.state.feedItems[0].productId);
 });
 
+test("a feed served via public proxy fallback is DEGRADED by design, not an import failure", async () => {
+  // Documents the status model relied on by Q04/live-feeds: an upstream without CORS is fetched
+  // through a proxy and marked DEGRADED while still importing items. The live spec must accept
+  // this state instead of asserting READY, otherwise correct product fallback looks like a failure.
+  const service = new FeedService({
+    cache: new MemoryFeedCache(),
+    now,
+    proxyFactory: () => ({
+      fetchFeed: async () => ({ body: rss, contentType: "application/rss+xml", proxyId: "cors-dev", fromCache: false, notModified: false, fetchedAt: now().toISOString(), attempts: [] }),
+    }),
+  });
+  const added = await service.addSubscription(createInitialMarketplaceState(), {
+    feedUrl: "https://hnrss.example.org/frontpage",
+    title: "HN",
+  });
+  assert.equal(added.status.status, "DEGRADED");
+  assert.equal(added.status.deliveryPath, "proxy");
+  assert.equal(added.status.importedCount, 2);
+  assert.equal(added.status.truncated, false);
+});
+
 test("proxy adapter fallback tries direct, then configured alternatives, and recovers cache", async () => {
   const calls = [];
   const cache = new MemoryFeedCache();

@@ -58,6 +58,19 @@ test("JSON Feed responses truncate at the same limits", () => {
   assert.equal(parsed.totalParsed, 250);
 });
 
+test("JSON Feed above the 500 ceiling reports the true total and truncation like RSS", () => {
+  // Regression: the JSON path previously sliced to 500 before parseFeed computed the counts,
+  // so a >500-item feed under-reported totalParsed and could mark truncated=false at the ceiling.
+  const atCeiling = parseFeed(bigJson(600), { contentType: "application/feed+json", maxItems: 999 });
+  assert.equal(atCeiling.items.length, MAX_PARSE_LIMIT);
+  assert.equal(atCeiling.totalParsed, 600);
+  assert.equal(atCeiling.truncated, true);
+  const atDefault = parseFeed(bigJson(600), { contentType: "application/feed+json" });
+  assert.equal(atDefault.items.length, DEFAULT_PARSE_LIMIT);
+  assert.equal(atDefault.totalParsed, 600);
+  assert.equal(atDefault.truncated, true);
+});
+
 test("a truncated refresh is DEGRADED and imports the allowed first items", async () => {
   const service = new FeedService({
     cache: new MemoryFeedCache(),
