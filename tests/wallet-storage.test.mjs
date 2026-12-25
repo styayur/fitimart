@@ -120,3 +120,17 @@ test("concurrent initialization produces one persisted wallet state", async () =
   assert.equal(first.economy.initialCreditAtomic, first.wallet.balanceAtomic);
   assert.equal(second.economy.initialCreditAtomic, second.wallet.balanceAtomic);
 });
+
+// E01 deterministic boundary coverage for randomInitialCreditAtomic (independent-review material).
+test("random initial wealth rejects an out-of-domain or non-finite random source", () => {
+  for (const bad of [-0.1, 1, 1.5, -Infinity, Infinity, NaN]) {
+    assert.throws(() => randomInitialCreditAtomic(() => bad), /Invalid random source/i);
+  }
+});
+
+test("random initial wealth is deterministic for a fixed source and lands on the minimum at draw 0", () => {
+  assert.equal(randomInitialCreditAtomic(() => 0), MIN_RANDOM_INITIAL_CREDIT);
+  assert.equal(randomInitialCreditAtomic(() => 0.3), randomInitialCreditAtomic(() => 0.3));
+  const high = BigInt(randomInitialCreditAtomic(() => 0.999999));
+  assert.ok(high > BigInt(900_000_000_000) && high <= BigInt(MAX_RANDOM_INITIAL_CREDIT), high.toString());
+});

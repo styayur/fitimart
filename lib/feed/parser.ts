@@ -204,7 +204,9 @@ function parseJsonFeed(body: string): ParsedFeed {
   }
   if (!Array.isArray(document.items)) throw new FeedServiceError("INVALID_FEED", "The JSON Feed has no items array.");
   const language = typeof document.language === "string" ? document.language : undefined;
-  const items = document.items.slice(0, 500).flatMap((entry) => {
+  // Do not pre-cap here: parseFeed applies the caller limit and derives truncated/totalParsed
+  // from the full item list, matching the RSS/Atom path so the documented truncation contract holds.
+  const items = document.items.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const item = entry as Record<string, unknown>;
     const title = sanitizeFeedTitle(typeof item.title === "string" ? item.title : "");
