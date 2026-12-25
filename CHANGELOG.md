@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- JSON Feed import over-counted/truncated: a JSON Feed with more than the 500-item ceiling now reports its true `totalParsed` and sets the `truncated` flag at the ceiling, matching the RSS/Atom path and the documented parse-limit contract (`docs/RSS.md`).
+
+### Tests
+
+- Added deterministic coverage for the JSON `>500` truncation regression, the public-proxy fallback `=> DEGRADED` status model, and `randomInitialCreditAtomic` boundary/determinism (invalid-source rejection, minimum at draw 0, near-maximum).
+
 ## 0.2.0-beta.2 — Consolidation
 
 ### Added
