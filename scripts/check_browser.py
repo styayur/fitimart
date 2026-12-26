@@ -4,6 +4,7 @@ Set FITIMART_BROWSER (chromium|firefox|webkit, default chromium) to run the same
 script on each engine; the report records the engine and every remote response is either
 local or intercepted, so no run touches the real network.
 """
+import faulthandler
 import functools
 import http.server
 import os
@@ -70,17 +71,35 @@ def make_context(browser, locale="en-US", viewport=None):
     return context, remote
 
 
-READ = """async () => new Promise((resolve, reject) => {
-  const req = indexedDB.open('fitimart.market');
-  req.onerror = () => reject(req.error);
-  req.onsuccess = () => {
-    const tx = req.result.transaction('state');
-    const store = tx.objectStore('state');
-    const keys = store.getAllKeys(), values = store.getAll();
-    tx.oncomplete = () => { req.result.close(); resolve(Object.fromEntries(keys.result.map((k,i)=>[k,values.result[i]]))) };
-    tx.onabort = () => reject(tx.error);
-  };
-})"""
+READ = """async () => {
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(Error('Timed out reading IndexedDB state')), 15000);
+      const req = indexedDB.open('fitimart.market');
+      // Never install an empty database while racing the app's initial open.
+      req.onupgradeneeded = () => { req.transaction.abort(); resolve(null); };
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(Error('IndexedDB read blocked'));
+      req.onsuccess = () => {
+        const db = req.result;
+        try {
+          const tx = db.transaction('state');
+          tx.onabort = () => reject(tx.error);
+          const store = tx.objectStore('state');
+          const keys = store.getAllKeys(), values = store.getAll();
+          tx.oncomplete = () => resolve(Object.fromEntries(keys.result.map((k,i)=>[k,values.result[i]])));
+        } catch (error) {
+          reject(error);
+        } finally {
+          db.close();
+        }
+      };
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}"""
 
 
 def format_money(atomic, economy, locale):
@@ -121,6 +140,11 @@ def main():
     if browser_name not in ("chromium", "firefox", "webkit"):
         raise SystemExit(f"Unsupported FITIMART_BROWSER {browser_name!r}; expected chromium, firefox or webkit.")
     report = {"ok": False, "browser": browser_name, "checks": [], "remote_requests": [], "page_errors": []}
+    def passed(description):
+        report["checks"].append(description)
+        print(f"{browser_name} completed {description}", flush=True)
+
+    faulthandler.dump_traceback_later(120, repeat=True)
     try:
         with sync_playwright() as p:
             browser = getattr(p, browser_name).launch(headless=True)
@@ -236,9 +260,9 @@ def main():
             expect(page.locator(".settings-message")).to_contain_text("Localhost")
             assert not remote, remote
             assert not errors, errors
-            report["checks"].append("fresh profile exact purchase, coin animation, receipt, duplicate-click guard, cross-tab settlement rejection, random initial wealth")
-            report["checks"].append("browser language detection, manual override persistence, safe initial-wealth edit")
-            report["checks"].append("feed URL safety validation without remote calls")
+            passed("fresh profile exact purchase, coin animation, receipt, duplicate-click guard, cross-tab settlement rejection, random initial wealth")
+            passed("browser language detection, manual override persistence, safe initial-wealth edit")
+            passed("feed URL safety validation without remote calls")
             # Abort after the wallet put. The earlier debit and receipt must remain unchanged.
             page.goto(origin + "/", wait_until="networkidle")
             page.select_option('select[aria-label="语言"]', "en")
@@ -267,7 +291,7 @@ def main():
             assert len(retry["transactions"]) == len(failed["transactions"]) + 1
             assert int(retry["wallet"]["balanceAtomic"]) == int(failed["wallet"]["balanceAtomic"]) - 480 * ATOMIC
             assert retry["orders"][0]["balanceAfterAtomic"] == retry["wallet"]["balanceAtomic"]
-            report["checks"].append("failed order retried exactly once after reload")
+            passed("failed order retried exactly once after reload")
             context.close()
 
             # Legacy profile migration preserves recoverable user data.
@@ -294,7 +318,7 @@ def main():
             assert migrated["conceptBackingTotals"]["universal-memory-api"] == str(200 * ATOMIC)
             assert not remote2, remote2
             assert not errors2, errors2
-            report["checks"].append("legacy Mini Market profile migrated without resetting balances or history")
+            passed("legacy Mini Market profile migrated without resetting balances or history")
 
             # Responsive route smoke test including the new feeds and settings pages.
             for width in (320, 390, 768, 1280):
@@ -302,7 +326,7 @@ def main():
                 for route in ("", "cart/", "checkout/", "dashboard/", "feeds/", "settings/", "library/", "marketplace/", "future/", "marketplace/view/?slug=missing"):
                     page2.goto(origin + "/" + route, wait_until="networkidle")
                     assert not page2.evaluate("document.documentElement.scrollWidth > window.innerWidth"), f"overflow {width} {route}"
-            report["checks"].append("responsive route checks at 320px, 390px, 768px and 1280px")
+            passed("responsive route checks at 320px, 390px, 768px and 1280px")
             page2.screenshot(path=str(output / "mobile-feeds.png"), full_page=True)
 
             # U02: Storefront/Compact toggle swaps grid markup, keeps URL state across reload, restores storefront.
@@ -324,7 +348,7 @@ def main():
             expect(page2.locator(".grid-products-compact")).to_have_count(0)
             expect(page2).not_to_have_url(re.compile(r"view=compact"))
             assert not page2.evaluate("document.documentElement.scrollWidth > window.innerWidth")
-            report["checks"].append("storefront/compact browse modes toggle grids, persist via URL across reload and deep link")
+            passed("storefront/compact browse modes toggle grids, persist via URL across reload and deep link")
             context2.close()
 
             # A v2 balance above Number.MAX_SAFE_INTEGER survives exactly, as do receipts.
@@ -350,7 +374,7 @@ def main():
             assert paid["orders"][0]["balanceAfterAtomic"] == paid["wallet"]["balanceAtomic"]
             assert len(paid["transactions"]) == len(original["transactions"]) + 1
             assert tab.evaluate("localStorage.getItem('fitimart-marketplace-v2')") == raw
-            report["checks"].append("exact 33-digit simulated balance after purchase")
+            passed("exact 33-digit simulated balance after purchase")
             large.close()
 
             # Fresh browser locale should choose the supported interface language automatically.
@@ -360,7 +384,7 @@ def main():
             expect(page3.get_by_role("heading", level=1)).to_contain_text("把灵感")
             assert page3.evaluate("localStorage.getItem('fitimart-language')") == "auto"
             assert not remote3
-            report["checks"].append("fresh zh-CN browser profile selected Chinese automatically")
+            passed("fresh zh-CN browser profile selected Chinese automatically")
             context3.close()
 
             # Offline awareness (U08): banner appears on disconnect, local purchase still
@@ -391,7 +415,7 @@ def main():
             expect(offline_banner).to_have_count(0)
             assert not remote4, remote4
             assert not errors4, errors4
-            report["checks"].append("offline banner shows, bag add persists, feed add guarded, banner clears on reconnect")
+            passed("offline banner shows, bag add persists, feed add guarded, banner clears on reconnect")
             context4.close()
 
             # Q03 fault injection: rate limit, server error, proxy unavailability, and degraded
@@ -476,7 +500,7 @@ def main():
             recovered_state = next(iter(recovered["feedRefreshStates"].values()))
             assert recovered_state["status"] == "DEGRADED" and recovered_state["failureCount"] == 0, recovered_state
             assert not errors5, errors5
-            report["checks"].append("feed fault injection: 429 backoff without fallback, 500 and proxy-down failures, degraded recovery imports items")
+            passed("feed fault injection: 429 backoff without fallback, 500 and proxy-down failures, degraded recovery imports items")
             context5.close()
 
             # Q03 migration interruption: the finalize write between the prepared migration state
@@ -521,7 +545,7 @@ def main():
             assert page6.evaluate("JSON.parse(localStorage.getItem('mini-market-demo-v1'))") == LEGACY_PROFILE
             assert not remote6, remote6
             assert not errors6, errors6
-            report["checks"].append("migration interruption: prepared state survives the failed finalize, reload completes it, legacy original preserved")
+            passed("migration interruption: prepared state survives the failed finalize, reload completes it, legacy original preserved")
             context6.close()
 
             # Q02 full-flow coverage: OPML export/import round trip with duplicate detection,
@@ -603,7 +627,7 @@ def main():
             expect(page7.locator(".empty-state")).to_contain_text("No external feeds yet.")
             expect(bar).to_have_count(0)
             assert not errors7, errors7
-            report["checks"].append("OPML export/import round trip with duplicate detection; bulk pause, resume, refresh and remove")
+            passed("OPML export/import round trip with duplicate detection; bulk pause, resume, refresh and remove")
             context7.close()
             browser.close()
 
@@ -618,6 +642,7 @@ def main():
     finally:
         server.shutdown()
         server.server_close()
+        faulthandler.cancel_dump_traceback_later()
 
 
 if __name__ == "__main__":

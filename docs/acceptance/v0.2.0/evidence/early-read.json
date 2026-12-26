@@ -1,0 +1,9 @@
+{
+  "case": "Local interception only. Before initialization a read returns null, and the app can still install a v1 store. Missing state store rejects promptly.",
+  "results": [
+    "chromium Page.evaluate: NotFoundError: Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found.",
+    "firefox Page.evaluate: IDBDatabase.transaction: 'state' is not a known object store name",
+    "webkit Page.evaluate: NotFoundError: Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found.",
+    "exit 0"
+  ]
+}

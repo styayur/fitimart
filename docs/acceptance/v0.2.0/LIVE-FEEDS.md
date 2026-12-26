@@ -14,3 +14,7 @@ The [original READY-only check](https://github.com/styayur/fitimart/blob/eb337a0
 | [51900784449](https://github.com/styayur/fitimart/actions/runs/51900784449) · 66bcd85 | [Final RC branch](evidence/live-51900784449.json) exact selected product ID in bag and full purchase checks. |
 
 All five successful runs imported 110 entries. HNRSS 20, GitHub Blog 10, Daring Fireball JSON 48 and GitHub Atom 10 arrived by proxy. 少数派 10, Rust Atom 10 and JSON Feed 2 arrived directly. Both public proxy probes returned feed content. A real HNRSS product entered the bag, its 25,000,000 atomic simulated purchase survived reload. Blocking requests after success produced STALE, then BACKOFF without cache. MyMemory returned translated text and original display was restored. The independent Feed reviewer checked the first failure and retest. Reports omit the purchased article title. No upstream body, translated article, profile or cookies are committed.
+
+## Stable nomination
+
+At bccd06b all seven sources, both proxy probes, the purchase and the negative cache controls passed in [the first report](evidence/live-51904006603.json). MyMemory returned HTTP 429. The whole [run](https://github.com/styayur/fitimart/actions/runs/51904006603) therefore failed. After five minutes [the same commit](https://github.com/styayur/fitimart/actions/runs/51904753977) passed including translation. [Retest report](evidence/live-51904753977.json). No live-service conditions were changed.
