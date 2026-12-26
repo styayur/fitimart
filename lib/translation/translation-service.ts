@@ -219,14 +219,14 @@ export class TranslationService {
   }
 
   private async run(provider: TranslationProvider, key: string, text: string, source: string, target: string): Promise<TranslationResult> {
-    const cached = await this.cache.get(key);
+    const cached = await this.cache.get(key).catch(() => undefined);
     if (cached) {
       return { text: cached, translated: true, provider: provider.id, cached: true };
     }
     await this.acquireSlot();
     try {
       const result = await provider.translate({ text, sourceLanguage: source, targetLanguage: target });
-      if (result.translated) await this.cache.set(key, result.text);
+      if (result.translated) await this.cache.set(key, result.text).catch(() => undefined);
       return result;
     } catch (error) {
       return {
@@ -246,12 +246,8 @@ export class TranslationService {
       this.activeRequests += 1;
       return Promise.resolve();
     }
-    return new Promise((resolve) => {
-      this.waiters.push(() => {
-        this.activeRequests += 1;
-        resolve();
-      });
-    });
+    // releaseSlot transfers its existing slot directly to the next waiter.
+    return new Promise(resolve => this.waiters.push(resolve));
   }
 
   private releaseSlot(): void {

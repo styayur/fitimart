@@ -70,6 +70,12 @@ export interface FeedServiceOptions {
   random?: () => number;
 }
 
+export function isFeedDue(subscription: FeedSubscription, status?: FeedRefreshState, now = new Date()) {
+  if (!subscription.enabled) return false;
+  if (status?.nextAttemptAt) return Date.parse(status.nextAttemptAt) <= now.getTime();
+  return !status?.lastSuccessAt || Date.parse(status.lastSuccessAt) + subscription.refreshIntervalMinutes * 60_000 <= now.getTime();
+}
+
 export class FeedService {
   private readonly cache: FeedCache;
   private readonly proxyFactory: (settings: ProxySettings) => ProxyService;
@@ -150,11 +156,7 @@ export class FeedService {
   }
 
   isDue(subscription: FeedSubscription, refreshState: FeedRefreshState | undefined, now = this.now()): boolean {
-    if (!subscription.enabled) return false;
-    if (refreshState?.nextAttemptAt) return Date.parse(refreshState.nextAttemptAt) <= now.getTime();
-    if (!refreshState?.lastSuccessAt) return true;
-    const dueAt = new Date(refreshState.lastSuccessAt).getTime() + subscription.refreshIntervalMinutes * 60_000;
-    return dueAt <= now.getTime();
+    return isFeedDue(subscription, refreshState, now);
   }
 
   async refresh(

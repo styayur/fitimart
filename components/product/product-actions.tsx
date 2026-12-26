@@ -5,11 +5,11 @@ import { ArrowRight, Check, ExternalLink, Plus, ShoppingBag } from "lucide-react
 import { FavoriteButton } from "@/components/product/favorite-button";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
-import { formatMoney } from "@/lib/format";
+import { formatExactMoney as formatMoney } from "@/lib/format";
 import type { Product } from "@/types/marketplace";
 
 export function ProductActions({ product }: { product: Product }) {
-  const { addToCart, cartProductIds, libraryProductIds, hydrated, economy } = useMarketplace();
+  const { purchase, notify, addToCart, cartProductIds, libraryProductIds, hydrated, economy } = useMarketplace();
   const { language } = useLanguage();
   const router = useRouter();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
@@ -24,6 +24,14 @@ export function ProductActions({ product }: { product: Product }) {
           {inCart ? <Check size={15} /> : <Plus size={15} />}
           {inCart ? c("In your bag", "已在购物袋") : c("Add to bag", "加入购物袋")}
         </button>
+        {!inCart && !libraryProductIds.includes(product.id) && (
+          <button type="button" className="button button-lg" disabled={!hydrated} onClick={async () => {
+            const price = formatMoney(product.priceAtomic, economy, language);
+            if (!window.confirm(c(`Simulate buying ${product.name} for ${price}? No real payment. Your bag stays unchanged.`, `确认以 ${price} 模拟购买「${product.name}」？不涉及真实付款，购物袋保持不变。`))) return;
+            const result = await purchase(product.id);
+            if (!result.ok) notify(result.message, "error");
+          }}>{c("Buy now", "立即购买")}</button>
+        )}
         <button className="button button-lg" disabled={!hydrated} onClick={() => { if (!inCart) addToCart(product.id); router.push("/checkout"); }}>
           {c("Checkout bag", "结算购物袋")} <ArrowRight size={15} />
         </button>

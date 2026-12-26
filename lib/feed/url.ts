@@ -17,7 +17,7 @@ export class FeedServiceError extends Error {
 export function isPrivateIpv4(hostname: string): boolean {
   const parts = hostname.split(".").map(Number);
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   return (
     a === 0 ||
     a === 10 ||
@@ -28,6 +28,8 @@ export function isPrivateIpv4(hostname: string): boolean {
     (a === 192 && b === 168) ||
     (a === 192 && b === 0) ||
     (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113) ||
     a >= 224
   );
 }
@@ -35,7 +37,7 @@ export function isPrivateIpv4(hostname: string): boolean {
 export function isPrivateIpv6(hostname: string): boolean {
   const value = hostname.replace(/^\[|\]$/g, "").toLowerCase();
   if (!value.includes(":")) return false;
-  if (value === "::" || value === "::1") return true;
+  if (value === "::" || value === "::1" || value.startsWith("2001:db8:") || value.startsWith("2001:2:")) return true;
   if (value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb")) return true;
   if (value.startsWith("ff") || value.startsWith("fec") || value.startsWith("fed") || value.startsWith("fee") || value.startsWith("fef")) return true;
   // URL serializes mapped IPv4 as two hexadecimal words.

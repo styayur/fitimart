@@ -92,7 +92,7 @@ interface MarketplaceContextValue {
   toggleFavorite: (productId: string) => void;
   toggleWatch: (conceptId: string) => void;
   backConcept: (conceptId: string, amount: string) => Promise<ActionResult>;
-  purchase: () => Promise<PurchaseResult>;
+  purchase: (singleProductId?: string) => Promise<PurchaseResult>;
   publishConcept: (concept: Concept) => void;
   getBackingTotal: (conceptId: string) => AtomicAmount;
   getConcept: (id: string) => Concept | undefined;
@@ -279,12 +279,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const purchase = async (): Promise<PurchaseResult> => {
+  const purchase = async (singleProductId?: string): Promise<PurchaseResult> => {
     if (!hydrated) return { ok: false, totalAtomic: "0", message: copy("Loading wallet…", "正在载入钱包…") };
     if (settlementLockRef.current) return { ok: false, totalAtomic: "0", message: copy("This purchase is already being settled.", "这笔购买正在结算。") };
     settlementLockRef.current = true;
     try {
-      const result = orderService.settle(stateRef.current, products, `FITI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, new Date().toISOString());
+      const result = orderService.settle(stateRef.current, products, `FITI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, new Date().toISOString(), singleProductId);
       if (!result.ok) {
         const message = result.reason === "empty"
           ? copy("Your bag is empty.", "购物袋为空。")
@@ -294,7 +294,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         return { ok: false, totalAtomic: result.totalAtomic, message };
       }
       if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
-      notify(loadMotionPrefs().celebrationAnimations
+      notify(!singleProductId && loadMotionPrefs().celebrationAnimations
         ? copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。")
         : copy("Purchase complete.", "购买完成。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };

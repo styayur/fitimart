@@ -24,6 +24,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { TranslatableText } from "@/components/feed/translatable-text";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { isFeedDue } from "@/lib/feed/feed-service";
 import { safeHttpUrl } from "@/lib/feed/url";
 import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
 import { discoverFeeds, type DiscoveryResult } from "@/lib/feed/discovery";
@@ -289,17 +290,16 @@ function FeedForm() {
     setRefreshingAll(true);
     setMessage("");
     let refreshed = 0;
+    let failed = 0;
     for (const subscription of feedSubscriptions) {
-      if (!subscription.enabled) continue;
-      const state = feedRefreshStates[subscription.id];
-      const now = new Date();
-      const isDue = !state?.lastSuccessAt || (state.nextAttemptAt && new Date(state.nextAttemptAt) <= now) || (state.lastSuccessAt && new Date(state.lastSuccessAt).getTime() + subscription.refreshIntervalMinutes * 60_000 <= now.getTime());
-      if (isDue) {
-        await refreshFeed(subscription.id, false);
-        refreshed += 1;
-      }
+      if (!isFeedDue(subscription, feedRefreshStates[subscription.id])) continue;
+      const result = await refreshFeed(subscription.id, false);
+      if (result.ok && !result.refreshState?.usedCache) refreshed++;
+      else failed++;
     }
-    setMessage(refreshed > 0 ? c(`Refreshed ${refreshed} feed${refreshed === 1 ? "" : "s"}.`, `已刷新 ${refreshed} 个订阅源。`) : c("No feeds are due for refresh.", "没有订阅源需要刷新。"));
+    setMessage(refreshed + failed > 0
+      ? c(`Live refreshes ${refreshed}, failed ${failed}.`, `实时刷新成功 ${refreshed} 个，失败 ${failed} 个。`)
+      : c("No feeds are due for refresh.", "没有订阅源需要刷新。"));
     setRefreshingAll(false);
   };
 

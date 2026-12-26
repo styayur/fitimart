@@ -6,7 +6,14 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { translationService, normalizeLanguageCode } from "@/lib/translation/translation-service";
 
-export function TranslatableText({
+export function TranslatableText(props: Parameters<typeof TranslationView>[0]) {
+  const { language } = useLanguage();
+  const { translationSettings } = useMarketplace();
+  const key = JSON.stringify([props.text, props.sourceLanguage, language, translationSettings.enabled, translationSettings.provider]);
+  return <TranslationView key={key} {...props} />;
+}
+
+function TranslationView({
   text,
   sourceLanguage,
   className,

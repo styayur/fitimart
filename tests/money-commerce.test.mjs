@@ -167,3 +167,20 @@ test("explicit balance and receipt output preserves significant digits and curre
   assert.equal(formatExactMoney("1234567",snapshot,"en"), "P 1.234567");
   assert.equal(formatExactMoney("480000000",snapshot,"en"), "P 480.00");
 });
+
+test("buy now settles exactly one item and preserves the existing bag on success or failure", async () => {
+  const {orderService} = await import("../lib/services/order-service.ts");
+  const state = stateWith(["bag"],{cartQuantities:{bag:3}});
+  const catalog = [product("bag","1000000"),product("single","1234567")];
+  const result = orderService.settle(state,catalog,"order1","now","single");
+  assert.equal(result.ok,true);
+  assert.equal(result.totalAtomic,"1234567");
+  assert.equal(result.order.items[0].productId,"single");
+  assert.deepEqual(result.state.cartProductIds,["bag"]);
+  assert.equal(result.state.cartQuantities.bag,3);
+  const replay = orderService.settle(result.state,catalog,"order1","now","single");
+  assert.equal(replay.ok,false);
+  assert.equal(replay.state,result.state);
+  const bag = orderService.settle(result.state,catalog,"order2","now");
+  assert.equal(bag.totalAtomic,"3000000");
+});
