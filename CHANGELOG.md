@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.2.0 — Agora
+
+The first stable release promotes the Assurance candidate with the same marketplace behavior, storage schema and dependency versions. It includes precise simulated settlement, recoverable migration, bounded feed refresh, bilingual wallet controls and direct purchases. See the [release record](docs/acceptance/v0.2.0/RELEASE-CHECKLIST.md) for checksums and qualification.
+
 ## 0.2.0-rc.1 — Assurance
 
 ### Added

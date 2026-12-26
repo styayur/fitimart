@@ -1,0 +1,251 @@
+{
+  "ok": true,
+  "screenshots": [
+    "home-1440.png",
+    "home-768.png",
+    "home-390.png",
+    "marketplace-1440.png",
+    "marketplace-768.png",
+    "marketplace-390.png",
+    "marketplace-compact-1440.png",
+    "marketplace-compact-768.png",
+    "marketplace-compact-390.png",
+    "product-1440.png",
+    "product-768.png",
+    "product-390.png",
+    "future-1440.png",
+    "future-768.png",
+    "future-390.png",
+    "feeds-1440.png",
+    "feeds-768.png",
+    "feeds-390.png",
+    "library-1440.png",
+    "library-768.png",
+    "library-390.png",
+    "search-1440.png",
+    "search-768.png",
+    "search-390.png",
+    "settings-1440.png",
+    "settings-768.png",
+    "settings-390.png",
+    "dashboard-1440.png",
+    "dashboard-768.png",
+    "dashboard-390.png",
+    "cart-1440.png",
+    "cart-768.png",
+    "cart-390.png"
+  ],
+  "checks": [
+    {
+      "page": "home-1440",
+      "landmark": ".shop-hero",
+      "count": 1
+    },
+    {
+      "page": "home-1440",
+      "landmark": ".site-shell",
+      "count": 1
+    },
+    {
+      "page": "home-768",
+      "landmark": ".shop-hero",
+      "count": 1
+    },
+    {
+      "page": "home-768",
+      "landmark": ".site-shell",
+      "count": 1
+    },
+    {
+      "page": "home-390",
+      "landmark": ".shop-hero",
+      "count": 1
+    },
+    {
+      "page": "home-390",
+      "landmark": ".site-shell",
+      "count": 1
+    },
+    {
+      "page": "marketplace-1440",
+      "landmark": ".grid-products",
+      "count": 1
+    },
+    {
+      "page": "marketplace-1440",
+      "landmark": ".market-view-toggle",
+      "count": 1
+    },
+    {
+      "page": "marketplace-768",
+      "landmark": ".grid-products",
+      "count": 1
+    },
+    {
+      "page": "marketplace-768",
+      "landmark": ".market-view-toggle",
+      "count": 1
+    },
+    {
+      "page": "marketplace-390",
+      "landmark": ".grid-products",
+      "count": 1
+    },
+    {
+      "page": "marketplace-390",
+      "landmark": ".market-view-toggle",
+      "count": 1
+    },
+    {
+      "page": "marketplace-compact-1440",
+      "landmark": ".grid-products-compact",
+      "count": 1
+    },
+    {
+      "page": "marketplace-compact-768",
+      "landmark": ".grid-products-compact",
+      "count": 1
+    },
+    {
+      "page": "marketplace-compact-390",
+      "landmark": ".grid-products-compact",
+      "count": 1
+    },
+    {
+      "page": "product-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "product-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "product-390",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "future-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "future-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "future-390",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "feeds-1440",
+      "landmark": ".feed-add-card",
+      "count": 1
+    },
+    {
+      "page": "feeds-1440",
+      "landmark": ".feed-discovery-card",
+      "count": 1
+    },
+    {
+      "page": "feeds-768",
+      "landmark": ".feed-add-card",
+      "count": 1
+    },
+    {
+      "page": "feeds-768",
+      "landmark": ".feed-discovery-card",
+      "count": 1
+    },
+    {
+      "page": "feeds-390",
+      "landmark": ".feed-add-card",
+      "count": 1
+    },
+    {
+      "page": "feeds-390",
+      "landmark": ".feed-discovery-card",
+      "count": 1
+    },
+    {
+      "page": "library-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "library-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "library-390",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "search-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "search-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "search-390",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "settings-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "settings-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "settings-390",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "dashboard-1440",
+      "landmark": ".wallet-layout",
+      "count": 1
+    },
+    {
+      "page": "dashboard-768",
+      "landmark": ".wallet-layout",
+      "count": 1
+    },
+    {
+      "page": "dashboard-390",
+      "landmark": ".wallet-layout",
+      "count": 1
+    },
+    {
+      "page": "cart-1440",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "cart-768",
+      "landmark": "h1",
+      "count": 1
+    },
+    {
+      "page": "cart-390",
+      "landmark": "h1",
+      "count": 1
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,154 @@
+{
+  "label": "rc",
+  "outDir": "work\\assurance\\rc\\site\\fitimart",
+  "totalBytes": 8536583,
+  "pages": {
+    "/": {
+      "firstLoad": {
+        "js": 895212,
+        "css": 83072
+      },
+      "medianMs": {
+        "domContentLoaded": 29,
+        "load": 134,
+        "fcp": 152,
+        "lcp": null
+      },
+      "samples": [
+        {
+          "domContentLoaded": 114,
+          "load": 233,
+          "fcp": 256,
+          "lcp": null,
+          "transfer": 69891
+        },
+        {
+          "domContentLoaded": 29,
+          "load": 130,
+          "fcp": 148,
+          "lcp": null,
+          "transfer": 69891
+        },
+        {
+          "domContentLoaded": 24,
+          "load": 128,
+          "fcp": 144,
+          "lcp": null,
+          "transfer": 69891
+        },
+        {
+          "domContentLoaded": 33,
+          "load": 144,
+          "fcp": 160,
+          "lcp": null,
+          "transfer": 69891
+        },
+        {
+          "domContentLoaded": 28,
+          "load": 134,
+          "fcp": 152,
+          "lcp": null,
+          "transfer": 69891
+        }
+      ]
+    },
+    "/marketplace/": {
+      "firstLoad": {
+        "js": 889292,
+        "css": 83072
+      },
+      "medianMs": {
+        "domContentLoaded": 28,
+        "load": 131,
+        "fcp": 144,
+        "lcp": null
+      },
+      "samples": [
+        {
+          "domContentLoaded": 28,
+          "load": 137,
+          "fcp": 132,
+          "lcp": null,
+          "transfer": 41613
+        },
+        {
+          "domContentLoaded": 24,
+          "load": 122,
+          "fcp": 144,
+          "lcp": null,
+          "transfer": 41613
+        },
+        {
+          "domContentLoaded": 30,
+          "load": 131,
+          "fcp": 148,
+          "lcp": null,
+          "transfer": 41613
+        },
+        {
+          "domContentLoaded": 26,
+          "load": 119,
+          "fcp": 136,
+          "lcp": null,
+          "transfer": 41613
+        },
+        {
+          "domContentLoaded": 37,
+          "load": 136,
+          "fcp": 152,
+          "lcp": null,
+          "transfer": 41613
+        }
+      ]
+    },
+    "/feeds/": {
+      "firstLoad": {
+        "js": 903730,
+        "css": 83072
+      },
+      "medianMs": {
+        "domContentLoaded": 26,
+        "load": 103,
+        "fcp": 124,
+        "lcp": null
+      },
+      "samples": [
+        {
+          "domContentLoaded": 26,
+          "load": 103,
+          "fcp": 132,
+          "lcp": null,
+          "transfer": 23628
+        },
+        {
+          "domContentLoaded": 25,
+          "load": 111,
+          "fcp": 100,
+          "lcp": null,
+          "transfer": 23628
+        },
+        {
+          "domContentLoaded": 24,
+          "load": 103,
+          "fcp": 124,
+          "lcp": null,
+          "transfer": 23628
+        },
+        {
+          "domContentLoaded": 26,
+          "load": 98,
+          "fcp": 120,
+          "lcp": null,
+          "transfer": 23628
+        },
+        {
+          "domContentLoaded": 27,
+          "load": 96,
+          "fcp": 124,
+          "lcp": null,
+          "transfer": 23628
+        }
+      ]
+    }
+  }
+}

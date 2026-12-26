@@ -1,5 +1,7 @@
 # Fitimart
 
+[v0.2.0 — Agora](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md)
+
 Turn articles from public feeds into a virtual storefront. Try checkout, inspect a receipt and experiment with pricing in your browser.
 
 [简体中文](README.zh-CN.md) · [Live demo](https://styayur.github.io/fitimart/) · [Roadmap](https://github.com/styayur/fitimart/issues/25) · [Documentation](docs/ARCHITECTURE.md)

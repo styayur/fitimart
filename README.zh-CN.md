@@ -1,5 +1,7 @@
 # Fitimart
 
+[v0.2.0 — Agora](CHANGELOG.md) · [架构设计](docs/ARCHITECTURE.md)
+
 **静态优先、由 RSS 驱动的实验性内容市场，并带有可配置的虚拟经济。**
 
 [English](README.md) · [在线演示](https://styayur.github.io/fitimart/) · [路线图](https://github.com/styayur/fitimart/issues/25) · [架构文档](docs/ARCHITECTURE.md)
