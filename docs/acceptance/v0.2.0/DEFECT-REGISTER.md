@@ -18,6 +18,7 @@ Reproductions use disposable data. Commit names refer to the [Assurance PR](http
 | D12 | P2 | inspect or copy fractional amount | exact digits | display precision obscured receipt detail | 416176a | check_storage, check_assurance | IMPLEMENTED_VERIFIED |
 | D13 | P2 | mobile English language picker | legible selection | long default label clipped | b9081bf | mobile screenshot | IMPLEMENTED_VERIFIED |
 | D14 | P1 | compare a prerelease label with Stable | reject | substring match and hydration-only label | 111bb89 | independent negative tests, check_release | IMPLEMENTED_VERIFIED |
-| D15 | P3 | Windows local Next export, prefetch dynamic route | flat prefetch path | Windows outputs nested segment files. Direct navigation works and Linux export contains flat files | open, Linux release runner | compare exported paths, check_assurance | PARTIAL |
+| D15 | P3 | Windows local Next export, prefetch dynamic route | flat prefetch path | Windows outputs nested segment files. Direct navigation works and Linux export contains flat files | fb5064f | compare exported paths, check_assurance | IMPLEMENTED_VERIFIED |
+| D16 | P1 | Open purchased RSS item from grid or palette | exported query route | nonexistent static slug causes 404 | fb5064f | check_assurance real click, reload and search | IMPLEMENTED_VERIFIED |
 
-D15 affects optional prefetch in a local Windows export. No failing sample was removed. Verify the release runner’s output independently before tagging.
+[Local negative observations](evidence/navigation-failures.json) cover the missing feed page and Windows segment files. [Windows retest](evidence/windows-navigation.json) served local output after running the postbuild step, with zero HTTP errors. Original nested files remain in place and matching aliases are idempotent. Linux release export is checked separately.

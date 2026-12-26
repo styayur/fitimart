@@ -1,0 +1,27 @@
+{
+  "fixture": "controlled offline import in CI preview at 324f953",
+  "broken": [
+    [
+      "http://127.0.0.1:55400/marketplace/feed-n5svtmnq7b0d/",
+      404
+    ]
+  ],
+  "windowsBeforePostbuild": [
+    "/marketplace/__next.marketplace.__PAGE__.txt",
+    "/feeds/__next.feeds.__PAGE__.txt",
+    "/future/__next.future.__PAGE__.txt",
+    "/library/__next.library.__PAGE__.txt",
+    "/dashboard/__next.dashboard.__PAGE__.txt",
+    "/favorites/__next.favorites.__PAGE__.txt",
+    "/cart/__next.cart.__PAGE__.txt",
+    "/marketplace/view/__next.marketplace.view.__PAGE__.txt",
+    "/marketplace/openai-api/__next.marketplace.$d$id.__PAGE__.txt",
+    "/marketplace/github-api/__next.marketplace.$d$id.__PAGE__.txt",
+    "/marketplace/github-copilot/__next.marketplace.$d$id.__PAGE__.txt",
+    "/marketplace/stripe-api/__next.marketplace.$d$id.__PAGE__.txt",
+    "/marketplace/mcp-sdk/__next.marketplace.$d$id.__PAGE__.txt",
+    "/concepts/new/__next.concepts.new.__PAGE__.txt",
+    "/manifesto/__next.manifesto.__PAGE__.txt",
+    "/settings/__next.settings.__PAGE__.txt"
+  ]
+}

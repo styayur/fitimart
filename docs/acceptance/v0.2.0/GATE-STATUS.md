@@ -5,7 +5,7 @@ Pre-tag state. Earlier positive runs are documented in the [independent audit](I
 | Gate | Scope | Evidence or remaining action | Status |
 | --- | --- | --- | --- |
 | S01 | Required product behavior | [Matrix](RTM.md) | VERIFIED_EXISTING |
-| S02 | Confirmed P0–P2 | [Register](DEFECT-REGISTER.md), D15 scoped to Windows prefetch | IMPLEMENTED_VERIFIED |
+| S02 | Confirmed P0–P2 | [Register](DEFECT-REGISTER.md), D15 and D16 retested on Windows | IMPLEMENTED_VERIFIED |
 | S03 | Atomic money and settlement | [Faults](FAULT-INJECTION.md) | IMPLEMENTED_VERIFIED |
 | S04 | Migration | [Actual tags](MIGRATION-RESULTS.md) | IMPLEMENTED_VERIFIED |
 | S05 | RSS, Atom, JSON and live import | [Real services](LIVE-FEEDS.md) | IMPLEMENTED_VERIFIED |
