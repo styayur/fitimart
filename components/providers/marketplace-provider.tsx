@@ -151,7 +151,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     (
       update: PersistedMarketplaceState | ((current: PersistedMarketplaceState) => PersistedMarketplaceState),
     ) => {
-      if (!active.current) return Promise.resolve(false);
+      // A handler from an unmounted world must not write into the next wallet.
+      if (!active.current || (stateRef.current.world?.id ?? "default") !== (state.world?.id ?? "default")) return Promise.resolve(false);
       const value = typeof update === "function" ? update(stateRef.current) : update;
       const { committed, next } = storageService.write(active.current, value);
       // Transactions are created in event order. A failed revision invalidates all dependent writes.
@@ -168,7 +169,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         return false;
       });
     },
-    [failStorage],
+    [failStorage, state.world?.id],
   );
   const [toasts, setToasts] = useState<Toast[]>([]);
   const settlementLockRef = useRef(false);

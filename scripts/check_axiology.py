@@ -2,6 +2,7 @@
 import functools
 import http.server
 import json
+import re
 from pathlib import Path
 import sys
 import threading
@@ -141,6 +142,22 @@ def run(browser):
     wait("market.world.name === 'Island'")
     assert state()["shelves"][0]["ids"]==["tidal-atlas"]
     check("World create, switch, fork, reset, delete, import, micro price, collection persistence")
+    page.get_by_label("Price in millionths").fill("9"*30)
+    btn("Apply prices").click()
+    wait("market.world.rule.uniformAtomic.length === 30")
+    assert state()["orders"][0]["totalAtomic"]=="1"
+    go("")
+    btn("Add OpenAI API to bag").click()
+    wait("market.cartProductIds.includes('openai-api')")
+    go("checkout/")
+    for width in [320,390,1024]:
+        page.set_viewport_size({"width":width,"height":844})
+        title=page.locator(".checkout-item > div > strong").first
+        assert title.evaluate("el=>el.getBoundingClientRect().height<40"),width
+        shot("large-price-"+str(width))
+    page.get_by_role("checkbox").check()
+    expect(page.get_by_role("button",name=re.compile("^Pay"))).to_be_disabled()
+    check("Long price reflows, insufficient funds block payment, receipt survives repricing")
     go("lab/")
     before=state()
     btn("Start session").click()

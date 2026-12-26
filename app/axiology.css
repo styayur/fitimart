@@ -150,7 +150,8 @@ body .container {
 .feature-print {
   display: flex;
   position: relative;
-  height: clamp(170px, 14vw, 250px);
+  min-height: clamp(170px, 14vw, 250px);
+  padding-block: 14px;
   align-items: center;
   isolation: isolate;
   overflow: hidden;
@@ -548,7 +549,7 @@ body .container {
   }
   .feature-strip .feature-print {
     flex: 0 0 90%;
-    height: 148px;
+    min-height: 148px;
     scroll-snap-align: start;
   }
   .market-line {
@@ -571,9 +572,9 @@ body .container {
     margin-bottom: 14px;
   }
   .ax-line.filters select {
-    flex: 1;
+    flex: 1 1 40%;
     min-width: 0;
-    max-width: 48%;
+    max-width: 49%;
     padding: 5px;
     font-size: 12px;
   }
@@ -621,5 +622,49 @@ body .container {
   }
   .site-header .language-toggle {
     max-width: 65px;
+  }
+}
+
+/* Reserve a readable title column even at the maximum uniform price. */
+.checkout-item {
+  grid-template-columns: 50px minmax(120px, 1fr) minmax(0, auto);
+}
+.bag-item {
+  grid-template-columns: 98px minmax(120px, 1fr) minmax(0, auto);
+}
+.bag-price, .compact-row-price, .cart-summary > .button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.cart-summary > .button { padding-block: 10px; }
+.order-line, .summary-total, .balance-note {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.order-line > :last-child, .summary-total > :last-child {
+  min-width: 0;
+  max-width: 100%;
+}
+.feed-detail-badges .badge:last-child {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (max-width: 680px) {
+  .checkout-item, .bag-item {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px 12px;
+    font-size: 14px;
+  }
+  .checkout-item > strong, .bag-item .bag-price {
+    grid-column: 2;
+    text-align: left;
+  }
+  .bag-product-art { height: 52px; }
+  .ax-line.filters:not(:has(input)) select {
+    flex-basis: 28%;
   }
 }
