@@ -359,6 +359,9 @@ def main():
             raw = json.dumps(original)
             tab.add_init_script("localStorage.setItem('fitimart-marketplace-v2', " + json.dumps(raw) + ")")
             tab.goto(origin + "/", wait_until="networkidle")
+            # Network idle may precede hydration and the final migration write in WebKit.
+            expect(tab.locator(".wallet-button")).to_have_attribute("aria-label", re.compile(r"Wallet: .*USD"))
+            wait_read(tab, "typeof market.revision === 'string' && market.wallet?.initialized")
             restored = tab.evaluate(READ)
             del restored["revision"]
             assert restored == original

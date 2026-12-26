@@ -18,3 +18,5 @@ All five successful runs imported 110 entries. HNRSS 20, GitHub Blog 10, Daring 
 ## Stable nomination
 
 At bccd06b all seven sources, both proxy probes, the purchase and the negative cache controls passed in [the first report](evidence/live-51904006603.json). MyMemory returned HTTP 429. The whole [run](https://github.com/styayur/fitimart/actions/runs/51904006603) therefore failed. After five minutes [the same commit](https://github.com/styayur/fitimart/actions/runs/51904753977) passed including translation. [Retest report](evidence/live-51904753977.json). No live-service conditions were changed.
+
+The bounded offline-reader revision b4d3183 repeated [the live suite](https://github.com/styayur/fitimart/actions/runs/51905827549) with [all seven sources, translation, purchase and fault controls](evidence/live-51905827549.json). The subsequent wait for the offline WebKit wallet fixture does not change the live script.
