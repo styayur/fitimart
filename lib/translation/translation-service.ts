@@ -66,13 +66,16 @@ export class MyMemoryTranslationProvider implements TranslationProvider {
     while (remaining && chunks.length < 10) {
       if (remaining.length <= 450) {
         chunks.push(remaining);
+        remaining = "";
         break;
       }
       let splitAt = remaining.lastIndexOf(" ", 450);
-      if (splitAt < 200) splitAt = 450;
+      if (splitAt < 200 || remaining.length - splitAt > (9 - chunks.length) * 450) splitAt = 450;
+      if (/[\uD800-\uDBFF]/.test(remaining[splitAt - 1])) splitAt--;
       chunks.push(remaining.slice(0, splitAt).trim());
       remaining = remaining.slice(splitAt).trim();
     }
+    if (remaining) return { text: request.text, translated: false, provider: this.id, error: "Too many translation chunks." };
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
     try {

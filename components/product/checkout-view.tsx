@@ -6,19 +6,14 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Download, ShieldCheck, Wall
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { ProductIcon } from "@/components/product/product-icon";
-import { formatDateTime, formatMoney } from "@/lib/format";
+import { formatDateTime, formatExactMoney as formatMoney } from "@/lib/format";
 import { loadMotionPrefs } from "@/lib/motion-prefs";
 import { addAtomic, compareAtomic, multiplyAtomic, subtractAtomic } from "@/lib/money";
 import { quantityFor } from "@/lib/commerce";
 import type { MarketOrder } from "@/types/marketplace";
 
 export function downloadReceipt(order: MarketOrder, language: "en" | "zh" = "en") {
-  const economy = {
-    currencyCode: order.currencyCode,
-    currencyLabel: order.currencyLabel,
-    displayPrecision: order.displayPrecision,
-    displayPattern: "{amount} {currency}",
-  };
+  const economy = order;
   const text = [
     language === "zh" ? "FITIMART / 模拟收据" : "FITIMART / SIMULATION RECEIPT",
     order.id,
@@ -26,11 +21,11 @@ export function downloadReceipt(order: MarketOrder, language: "en" | "zh" = "en"
     "",
     ...order.items.map((item) => {
       const lineTotal = multiplyAtomic(item.unitPriceAtomic, item.quantity);
-      return `${item.name} x ${item.quantity} @ ${formatMoney(item.unitPriceAtomic, economy as never, language)} = ${formatMoney(lineTotal, economy as never, language)}`;
+      return `${item.name} x ${item.quantity} @ ${formatMoney(item.unitPriceAtomic, economy, language)} = ${formatMoney(lineTotal, economy, language)}`;
     }),
     "",
-    `${language === "zh" ? "合计" : "Total"}: ${formatMoney(order.totalAtomic, economy as never, language)}`,
-    `${language === "zh" ? "购买后余额" : "Wallet after purchase"}: ${formatMoney(order.balanceAfterAtomic, economy as never, language)}`,
+    `${language === "zh" ? "合计" : "Total"}: ${formatMoney(order.totalAtomic, economy, language)}`,
+    `${language === "zh" ? "购买后余额" : "Wallet after purchase"}: ${formatMoney(order.balanceAfterAtomic, economy, language)}`,
     "",
     language === "zh" ? "仅为模拟。不涉及真实付款、服务访问权或资产所有权。" : "Simulation only. No real payment, provider access, or asset ownership.",
   ].join("\n");
@@ -71,7 +66,7 @@ function AnimatedBalance({ from, to, order, language, animated }: { from: string
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [from, to, animated]);
-  return <span className="balance-animated" aria-label={`${language === "zh" ? "动画显示新余额" : "Animated new balance"}: ${formatMoney(to, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern } as never, language)}`}>{formatMoney(value, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern } as never, language)}</span>;
+  return <span className="balance-animated" aria-label={`${language === "zh" ? "动画显示新余额" : "Animated new balance"}: ${formatMoney(to, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern }, language)}`}>{formatMoney(value, { currencyCode: order.currencyCode, currencyLabel: order.currencyLabel, displayPrecision: order.displayPrecision, displayPattern: order.displayPattern }, language)}</span>;
 }
 
 function PurchaseCelebration() {
@@ -114,11 +109,11 @@ export function CheckoutView() {
           {order.items.map((item) => (
             <div className="order-line" key={item.productId}>
               <span>{item.name} <small>× {item.quantity}</small></span>
-              <strong>{formatMoney(multiplyAtomic(item.unitPriceAtomic, item.quantity), receiptEconomy as never, language)}</strong>
+              <strong>{formatMoney(multiplyAtomic(item.unitPriceAtomic, item.quantity), receiptEconomy, language)}</strong>
             </div>
           ))}
-          <div className="summary-total"><span>{t("checkout.paid")}</span><strong>{formatMoney(order.totalAtomic, receiptEconomy as never, language)}</strong></div>
-          <div className="order-line"><span>{t("checkout.remaining")}</span><span>{formatMoney(order.balanceAfterAtomic, receiptEconomy as never, language)}</span></div>
+          <div className="summary-total"><span>{t("checkout.paid")}</span><strong>{formatMoney(order.totalAtomic, receiptEconomy, language)}</strong></div>
+          <div className="order-line"><span>{t("checkout.remaining")}</span><span>{formatMoney(order.balanceAfterAtomic, receiptEconomy, language)}</span></div>
           <p className="receipt-warning">{t("checkout.simulatedReceipt")}</p>
           <div className="receipt-barcode" aria-hidden="true" />
           <button className="receipt-download" onClick={() => downloadReceipt(order, language)}><Download size={14} /> {t("checkout.download")}</button>

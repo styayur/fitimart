@@ -2,7 +2,18 @@
 
 ## Unreleased
 
+## 0.2.0-rc.1 — Assurance
+
+### Added
+
+- Random wallets support inclusive whole-dollar limits. Wallet reset uses six-decimal atomic units and records the exact adjustment.
+- Feed refresh supports cancellation and distinguishes a local import limit from publisher pagination.
+
 ### Fixed
+
+- Restore pre-random wallets without redrawing. Recover interrupted initialization without Web Locks and reject inconsistent backups before replacing local data.
+- Keep exact receipt values, currency snapshots and archived feed prices. Avoid duplicate entries and prioritize unseen items in oversized feeds.
+- Preserve Retry-After during cache recovery, retry unsupported conditional requests without validators and retain the full translation input.
 
 - JSON Feed import over-counted/truncated: a JSON Feed with more than the 500-item ceiling now reports its true `totalParsed` and sets the `truncated` flag at the ceiling, matching the RSS/Atom path and the documented parse-limit contract (`docs/RSS.md`).
 

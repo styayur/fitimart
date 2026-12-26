@@ -24,10 +24,12 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { TranslatableText } from "@/components/feed/translatable-text";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import { parseAmountToAtomic } from "@/lib/money";
+import { safeHttpUrl } from "@/lib/feed/url";
+import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
 import { discoverFeeds, type DiscoveryResult } from "@/lib/feed/discovery";
 import { MemoryFeedCache } from "@/lib/feed/feed-cache";
 import {
+  OPML_MAX_BYTES,
   categoryTitleToContentType,
   parseOpml,
   serializeOpml,
@@ -79,17 +81,20 @@ function SubscriptionCard({ subscription, selected, onToggleSelect }: { subscrip
   const source = feedSources.find((entry) => entry.id === subscription.sourceId);
   const refreshState = feedRefreshStates[subscription.id];
   const items = feedItems.filter((item) => item.subscriptionId === subscription.id).sort((a, b) => (b.publishedAt ?? b.fetchedAt).localeCompare(a.publishedAt ?? a.fetchedAt));
+  const refreshController = useRef<AbortController | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState(false);
   const [title, setTitle] = useState(subscription.title);
   const [category, setCategory] = useState(subscription.category);
-  const [price, setPrice] = useState(formatMoney(subscription.priceAtomic, economy, language, false));
+  const [price, setPrice] = useState(atomicToDecimalString(subscription.priceAtomic));
   const [interval, setIntervalMinutes] = useState(String(subscription.refreshIntervalMinutes));
   const [message, setMessage] = useState("");
   const refresh = async () => {
     setRefreshing(true);
-    const result = await refreshFeed(subscription.id, true);
+    refreshController.current = new AbortController();
+    const result = await refreshFeed(subscription.id, true, refreshController.current.signal);
+    refreshController.current = null;
     setMessage(result.ok ? c("Feed refreshed.", "订阅源已刷新。") : failureText(result.refreshState?.lastFailure, t) || result.message);
     setRefreshing(false);
   };
@@ -100,7 +105,7 @@ function SubscriptionCard({ subscription, selected, onToggleSelect }: { subscrip
         title: title.trim() || subscription.title,
         category,
         priceAtomic,
-        refreshIntervalMinutes: Math.max(15, Math.min(10080, Number(interval) || 60)),
+        refreshIntervalMinutes: Math.max(15, Math.min(10080, Math.trunc(Number(interval)) || 60)),
       });
       setMessage(result.message);
       if (result.ok) setEditing(false);
@@ -128,8 +133,8 @@ function SubscriptionCard({ subscription, selected, onToggleSelect }: { subscrip
           </p>
         </div>
         <div className="feed-subscription-actions">
-          <button className="button button-sm" type="button" disabled={refreshing || !subscription.enabled} onClick={refresh}>
-            <RefreshCw size={13} className={refreshing ? "spin" : undefined} /> {refreshing ? t("feeds.refreshing") : t("feeds.refresh")}
+          <button className="button button-sm" type="button" disabled={!subscription.enabled} onClick={refreshing ? () => refreshController.current?.abort() : refresh}>
+            <RefreshCw size={13} className={refreshing ? "spin" : undefined} /> {refreshing ? c("Cancel refresh", "取消刷新") : t("feeds.refresh")}
           </button>
           <button className="icon-button" type="button" aria-label={subscription.enabled ? t("feeds.disable") : t("feeds.enable")} onClick={() => updateFeedSubscription(subscription.id, { enabled: !subscription.enabled })}>
             {subscription.enabled ? <Pause size={15} /> : <Play size={15} />}
@@ -161,7 +166,8 @@ function SubscriptionCard({ subscription, selected, onToggleSelect }: { subscrip
           <div><dt>{c("Cache age", "缓存时间")}</dt><dd>{refreshState.cachedAt ? formatDateTime(refreshState.cachedAt, language) : "—"}</dd></div>
           <div><dt>{c("Consecutive failures", "连续失败次数")}</dt><dd>{refreshState.failureCount}</dd></div>
           <div><dt>{c("Next attempt", "下次尝试")}</dt><dd>{refreshState.nextAttemptAt ? formatDateTime(refreshState.nextAttemptAt, language) : "—"}</dd></div>
-          <div><dt>{c("Truncated at source", "源端截断")}</dt><dd>{refreshState.truncated ? c("yes", "是") : c("no", "否")}</dd></div>
+          <div><dt>{c("Local limit reached", "本地导入已截断")}</dt><dd>{refreshState.truncated ? c("yes", "是") : c("no", "否")}</dd></div>
+          <div><dt>{c("More pages at source", "源端还有分页")}</dt><dd>{refreshState.sourceHasMore ? c("yes", "是") : c("unknown", "未知")}</dd></div>
           <div><dt>{c("Last failure", "最近失败")}</dt><dd>{refreshState.lastFailure ? refreshState.lastFailure.code : "—"}</dd></div>
         </dl>
       )}
@@ -201,8 +207,12 @@ function SubscriptionCard({ subscription, selected, onToggleSelect }: { subscrip
 }
 
 export function FeedManager() {
+  const { hydrated, proxySettings } = useMarketplace();
+  return hydrated ? <FeedForm key={JSON.stringify(proxySettings)} /> : <div className="skeleton" style={{ height: 620 }} />;
+}
+
+function FeedForm() {
   const {
-    hydrated,
     feedSources,
     feedSubscriptions,
     feedItems,
@@ -264,12 +274,12 @@ export function FeedManager() {
   };
 
   const saveProxy = () => {
-    if (customEnabled && (!customTemplate.includes("{url}") || !customTemplate.startsWith("https://"))) {
+    if (customEnabled && (!customTemplate.includes("{url}") || !safeHttpUrl(customTemplate.replaceAll("{url}", "feed"))?.startsWith("https://"))) {
       setMessage(c("The custom proxy must be an HTTPS URL template containing {url}.", "自定义代理必须是包含 {url} 的 HTTPS URL 模板。"));
       return;
     }
     saveProxySettings({
-      enabledAdapterIds: ["direct", ...proxyIds.filter((id) => id === "cors-dev" || id === "cors-tools" || id === "custom")],
+      enabledAdapterIds: ["direct", ...proxyIds.filter((id) => id === "cors-dev" || id === "cors-tools"), ...(customEnabled ? ["custom" as const] : [])],
       customAdapter: customEnabled ? { enabled: true, label: customLabel || "Custom proxy", template: customTemplate } : { enabled: false, label: customLabel, template: customTemplate },
     });
     setMessage(t("feeds.proxySaved"));
@@ -354,6 +364,7 @@ export function FeedManager() {
     setOpmlError("");
     setOpmlPreview(null);
     try {
+      if (file.size > OPML_MAX_BYTES) throw Error(c("OPML exceeds 2 MiB.", "OPML 超过 2 MiB。"));
       const raw = await file.text();
       setOpmlPreview(parseOpml(raw));
     } catch (error) {
@@ -418,7 +429,7 @@ export function FeedManager() {
     setSelectedIds(new Set());
   };
 
-  if (!hydrated) return <div className="skeleton" style={{ height: 620 }} />;
+
 
   const totalItems = feedSubscriptions.reduce((sum, sub) => sum + feedItems.filter((item) => item.subscriptionId === sub.id).length, 0);
   const activeFeeds = feedSubscriptions.filter((sub) => sub.enabled).length;

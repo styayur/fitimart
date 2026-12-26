@@ -122,3 +122,15 @@ test("MyMemory provider chunks long text at word boundaries and reports HTTP fai
   assert.equal(failure.text, "hello");
   assert.match(failure.error, /HTTP 500/);
 });
+
+test("ten chunks cannot silently omit the end of a long translation", async () => {
+  const text = Array(15).fill("a".repeat(280)).join(" ");
+  const sent = [];
+  const provider = new MyMemoryTranslationProvider({fetchImpl:async url=>{
+    sent.push(url.searchParams.get("q"));
+    return Response.json({responseData:{translatedText:"ok"}});
+  }});
+  const result = await provider.translate({text,sourceLanguage:"en",targetLanguage:"zh"});
+  assert.equal(result.translated,true);
+  assert.equal(sent.join("").replaceAll(" ",""),text.replaceAll(" ",""));
+});

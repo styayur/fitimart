@@ -160,3 +160,10 @@ test("formatCompactMoney renders display-only compact amounts without touching t
   assert.ok(zh.endsWith("USD"));
   assert.match(zh, /万|亿/);
 });
+
+test("explicit balance and receipt output preserves significant digits and currency snapshots", async () => {
+  const {formatExactMoney} = await import("../lib/format.ts");
+  const snapshot = {...usd, currencyLabel: "P", displayPattern:"{currency} {amount}", displayPrecision:2};
+  assert.equal(formatExactMoney("1234567",snapshot,"en"), "P 1.234567");
+  assert.equal(formatExactMoney("480000000",snapshot,"en"), "P 480.00");
+});

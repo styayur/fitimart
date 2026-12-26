@@ -51,15 +51,16 @@ function failureFrom(error: unknown): FeedFailure {
   return { code: "UNKNOWN", message: "The feed could not be refreshed.", at };
 }
 
-function nextBackoff(failure: FeedFailure, failureCount: number, random: () => number): string {
+function nextBackoff(failure: FeedFailure, failureCount: number, random: () => number, now: Date): string {
   const requested = failure.retryAfterMs;
   const base = BACKOFF_MS[Math.min(Math.max(0, failureCount - 1), BACKOFF_MS.length - 1)];
   const jittered = Math.round(base * (0.8 + random() * 0.4));
-  return new Date(Date.now() + Math.max(requested ?? 0, jittered)).toISOString();
+  return new Date(now.getTime() + Math.max(requested ?? 0, jittered)).toISOString();
 }
 
 function itemsChanged(existing: FeedItem, next: Omit<FeedItem, "importStatus">): boolean {
-  return existing.title !== next.title || existing.description !== next.description || existing.originalUrl !== next.originalUrl || existing.publishedAt !== next.publishedAt;
+  return existing.title !== next.title || existing.description !== next.description || existing.originalUrl !== next.originalUrl || existing.publishedAt !== next.publishedAt
+    || existing.author !== next.author || existing.sourceLanguage !== next.sourceLanguage || existing.contentType !== next.contentType;
 }
 
 export interface FeedServiceOptions {
@@ -150,8 +151,8 @@ export class FeedService {
 
   isDue(subscription: FeedSubscription, refreshState: FeedRefreshState | undefined, now = this.now()): boolean {
     if (!subscription.enabled) return false;
+    if (refreshState?.nextAttemptAt) return Date.parse(refreshState.nextAttemptAt) <= now.getTime();
     if (!refreshState?.lastSuccessAt) return true;
-    if (refreshState.nextAttemptAt && new Date(refreshState.nextAttemptAt).getTime() > now.getTime()) return false;
     const dueAt = new Date(refreshState.lastSuccessAt).getTime() + subscription.refreshIntervalMinutes * 60_000;
     return dueAt <= now.getTime();
   }
@@ -159,7 +160,7 @@ export class FeedService {
   async refresh(
     state: PersistedMarketplaceState,
     subscriptionId: string,
-    options: { force?: boolean } = {},
+    options: { force?: boolean; signal?: AbortSignal } = {},
   ): Promise<FeedRefreshResult> {
     const subscription = state.feedSubscriptions.find((entry) => entry.id === subscriptionId);
     if (!subscription) throw new Error("Feed subscription not found.");
@@ -202,8 +203,10 @@ export class FeedService {
     };
     try {
       const proxy = this.proxyFactory(state.proxySettings);
-      const result = await proxy.fetchFeed(subscription.feedUrl);
-      const parsed = parseFeed(result.body, { contentType: result.contentType });
+      const result = await proxy.fetchFeed(subscription.feedUrl, { signal: options.signal });
+      if (options.signal?.aborted) throw new FeedServiceError("CANCELLED", "Refresh cancelled.");
+      const knownIdentifiers = new Set(state.feedItems.filter(item => item.subscriptionId === subscriptionId).map(item => item.itemIdentifier));
+      const parsed = parseFeed(result.body, { contentType: result.contentType, knownIdentifiers });
       const fetchedAt = result.fetchedAt;
       const feedSource: FeedSource = {
         id: subscription.sourceId,
@@ -258,21 +261,27 @@ export class FeedService {
       const retainedItems = [...existingItems.values()];
       const title = subscription.title === new URL(subscription.feedUrl).hostname ? parsed.title : subscription.title;
       const updatedSubscription = { ...subscription, title, updatedAt: now };
-      const degraded = !result.fromCache && !result.notModified && (result.proxyId !== "direct" || parsed.truncated);
+      const stale = result.fromCache && !result.notModified;
+      const degraded = !stale && (result.proxyId !== "direct" || parsed.truncated);
+      const failure = stale ? failureFrom(result.liveFailure) : undefined;
+      const failureCount = stale ? (previous?.failureCount ?? 0) + 1 : 0;
       const refreshState: FeedRefreshState = {
         subscriptionId,
         status: result.fromCache && !result.notModified ? "STALE" : degraded ? "DEGRADED" : "READY",
         lastAttemptAt: now,
         lastSuccessAt: fetchedAt,
-        failureCount: result.fromCache && !result.notModified ? 1 : 0,
-        nextAttemptAt: result.fromCache && !result.notModified
-          ? new Date(this.now().getTime() + BACKOFF_MS[0]).toISOString()
+        failureCount,
+        lastFailure: failure,
+        nextAttemptAt: failure
+          ? nextBackoff(failure, failureCount, this.random, this.now())
           : new Date(this.now().getTime() + subscription.refreshIntervalMinutes * 60_000).toISOString(),
         importedCount,
         updatedCount,
         unchangedCount,
         usedCache: result.fromCache && !result.notModified,
         truncated: parsed.truncated,
+        sourceHasMore: parsed.sourceHasMore,
+        proxyId: result.proxyId,
         notModified: result.notModified,
         cachedAt: result.cachedAt,
         deliveryPath: result.notModified || result.fromCache ? "cache" : result.proxyId === "direct" ? "direct" : "proxy",
@@ -292,15 +301,16 @@ export class FeedService {
       };
     } catch (error) {
       const failure = failureFrom(error);
+      if (failure.code === "CANCELLED") return { state, subscriptionId, status: previous ?? defaults, error: failure };
       const failureCount = (previous?.failureCount ?? 0) + 1;
       const refreshState: FeedRefreshState = {
-        ...(previous ?? { subscriptionId, importedCount: 0, updatedCount: 0, unchangedCount: 0, usedCache: false }),
+        ...defaults,
         subscriptionId,
         status: "BACKOFF",
         lastAttemptAt: now,
         lastSuccessAt: previous?.lastSuccessAt,
         failureCount,
-        nextAttemptAt: nextBackoff(failure, failureCount, this.random),
+        nextAttemptAt: nextBackoff(failure, failureCount, this.random, this.now()),
         lastFailure: failure,
       };
       return {

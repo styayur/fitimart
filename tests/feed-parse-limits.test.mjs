@@ -96,3 +96,48 @@ test("a truncated refresh is DEGRADED and imports the allowed first items", asyn
   assert.equal(added.status.importedCount, 200);
   assert.equal(added.status.deliveryPath, "direct");
 });
+
+test("Atom reports raw totals, malformed limits cannot bypass the cap and UTF-8 bytes count", () => {
+  const entries = Array.from({length:600}, (_,i) => '<entry><id>'+i+'</id><title>News '+i+'</title></entry>').join("");
+  const atom = '<feed><title>Daily</title><link rel="next" href="/older"/>'+entries+'</feed>';
+  for (const [count,maxItems] of [[200,undefined],[500,600]]) {
+    const parsed = parseFeed(atom, {maxItems});
+    assert.equal(parsed.items.length,count);
+    assert.equal(parsed.totalParsed,600);
+    assert.equal(parsed.sourceHasMore,true);
+    assert.equal(parsed.truncated,true);
+  }
+  for (const maxItems of [NaN,-1,0,0.5,Infinity]) assert.throws(() => parseFeed(atom,{maxItems}));
+  assert.throws(() => parseFeed("文".repeat(2100000)), error => error.code === "OVERSIZED");
+  assert.throws(() => parseFeed(bigJson(0)), error => error.code === "INVALID_FEED");
+});
+
+test("unordered updates, duplicates and missing dates do not displace new items or erase purchases", async () => {
+  let data = JSON.parse(bigJson(200));
+  const service = new FeedService({now,proxyFactory:()=>({fetchFeed:async()=>({
+    body:JSON.stringify(data),proxyId:"direct",fromCache:false,fetchedAt:now().toISOString()
+  })})});
+  const first = await service.addSubscription(createInitialMarketplaceState(), {feedUrl:"https://example.org/feed"});
+  const id = first.subscriptionId;
+  const bought = first.state.feedItems[199];
+  const state = {...first.state, libraryProductIds:[bought.productId], orders:[{id:"kept",items:[{name:bought.title}]}]};
+  data.items.push({title:"No date",id:"nodate"},{title:"Newest",id:"new",date_published:"2026-12-01"});
+  data.items.unshift({title:"Old duplicate",id:"new",date_published:"2026-01-01"});
+  const next = await service.refresh(state,id,{force:true});
+  assert.equal(next.status.importedCount,2);
+  assert.equal(next.status.truncated,true);
+  assert.equal(next.status.sourceHasMore,false);
+  assert.equal(next.state.feedItems[0].title,"Newest");
+  assert.equal(new Set(next.state.feedItems.map(row=>row.productId)).size,202);
+  assert.equal(next.state.feedItems.length,202);
+  data.next_url = "https://example.org/older";
+  data.items = [{title:"Updated",id:"new"}, {title:"Updated",id:"new"}];
+  const last = await service.refresh(next.state,id,{force:true});
+  assert.equal(last.status.updatedCount,1);
+  assert.equal(last.status.truncated,false);
+  assert.equal(last.status.sourceHasMore,true);
+  assert.equal(last.state.feedItems.length,202);
+  assert.ok(last.state.feedItems.some(item=>item.productId === bought.productId));
+  assert.deepEqual(last.state.orders,state.orders);
+  assert.deepEqual(last.state.libraryProductIds,state.libraryProductIds);
+});

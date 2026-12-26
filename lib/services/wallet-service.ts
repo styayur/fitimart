@@ -80,7 +80,7 @@ export class WalletService {
     const error = validateEconomySettings(settings);
     if (error) return { ok: false, state, message: error };
     const economy = settings.initialWealthMode === "random"
-      ? { ...settings, initialCreditAtomic: state.wallet.balanceAtomic }
+      ? { ...settings, initialCreditAtomic: state.economy.initialCreditAtomic }
       : settings;
     return {
       ok: true,

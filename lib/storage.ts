@@ -365,7 +365,8 @@ function validateState(state: PersistedMarketplaceState) {
     && BigInt(order.totalAtomic) === order.items.reduce((sum, item) => sum + BigInt(item.quantity) * BigInt(item.unitPriceAtomic), 0n);
   const proxy = state.proxySettings;
   const translation = state.translationSettings;
-  if (state.wallet.initialized !== true || validateEconomySettings(state.economy)
+  if (state.wallet.initialized !== true || !text(state.economy.currencyCode) || !text(state.economy.currencyLabel)
+    || !text(state.economy.displayPattern) || validateEconomySettings(state.economy)
     || !["ISO", "CUSTOM"].includes(state.economy.currencyKind)
     || !["en", "zh", "auto"].includes(state.languagePreference)
     || ![state.cartProductIds, state.favoriteProductIds, state.libraryProductIds, state.watchedConceptIds, state.migrationWarnings].every(stringList)
@@ -373,16 +374,23 @@ function validateState(state: PersistedMarketplaceState) {
     || !Object.values(state.conceptBackingTotals).every(atomic)
     || !state.orders.every(validOrder) || new Set(state.orders.map(order => order.id)).size !== state.orders.length
     || state.transactions.some(tx => !text(tx.id) || !text(tx.productId) || !quantity(tx.quantity) || !text(tx.createdAt))
-    || state.walletAdjustments.some(row => !text(row.id) || !atomic(row.nextAtomic) || !atomic(row.previousAtomic))
-    || [...state.topUps, ...state.backings].some(row => !text(row.id) || !atomic(row.amountAtomic))
+    || state.walletAdjustments.some(row => !text(row.id) || !text(row.createdAt) || !atomic(row.nextAtomic) || !atomic(row.previousAtomic))
+    || [...state.topUps, ...state.backings].some(row => !text(row.id) || !text(row.createdAt) || !atomic(row.amountAtomic))
+    || state.backings.some(row => !text(row.conceptId))
     || state.createdConcepts.some(row => !text(row.id) || !text(row.slug) || !text(row.name) || !atomic(row.priceAtomic)
       || !atomic(row.backingAtomic) || row.origin?.kind !== "USER" || !stringList(row.tags))
     || state.feedSources.some(row => !text(row.id) || !text(row.title) || !assertSafeFeedUrl(row.feedUrl)
       || (row.homePageUrl !== undefined && !assertSafeFeedUrl(row.homePageUrl)))
     || state.feedSubscriptions.some(row => !text(row.id) || !text(row.sourceId) || !text(row.title)
-      || !atomic(row.priceAtomic) || typeof row.enabled !== "boolean" || !quantity(row.refreshIntervalMinutes)
+      || !atomic(row.priceAtomic) || typeof row.enabled !== "boolean" || (!Number.isFinite(row.refreshIntervalMinutes) || row.refreshIntervalMinutes < 15)
       || !assertSafeFeedUrl(row.feedUrl))
     || state.feedItems.some(row => !text(row.id) || !text(row.stableKey) || !text(row.title) || !text(row.productId)
+      || !text(row.subscriptionId) || !text(row.sourceId) || !text(row.itemIdentifier) || !text(row.fetchedAt)
+      || !["ARTICLE", "IDEA", "PRODUCT", "RESEARCH", "PROJECT", "OTHER"].includes(row.contentType)
+      || (row.sourceLanguage !== undefined && typeof row.sourceLanguage !== "string")
+      || (row.publishedAt !== undefined && !text(row.publishedAt))
+      || (row.author !== undefined && typeof row.author !== "string")
+      || (row.archivedPriceAtomic !== undefined && !atomic(row.archivedPriceAtomic))
       || typeof row.description !== "string" || (row.originalUrl !== undefined && !assertSafeFeedUrl(row.originalUrl)))
     || Object.values(state.feedRefreshStates).some(row => !text(row.subscriptionId) || !text(row.status)
       || (row.lastFailure && !text(row.lastFailure.message)))
@@ -415,7 +423,15 @@ function legacyState() {
 function validatedLegacy(value: Record<string, unknown>) {
   if ((value.schemaVersion !== undefined && value.schemaVersion !== 1) ||
       typeof value.credits !== "number" || !Number.isFinite(value.credits) || value.credits < 0) throw Error("Invalid legacy wallet.");
-  parseAmountToAtomic(value.credits);
+  const major = (amount: unknown) => {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) throw Error("Invalid legacy amount.");
+    return parseAmountToAtomic(amount);
+  };
+  major(value.credits);
+  if (value.conceptBackingTotals !== undefined) {
+    if (!value.conceptBackingTotals || typeof value.conceptBackingTotals !== "object" || Array.isArray(value.conceptBackingTotals)) throw Error("Invalid backing totals.");
+    Object.values(value.conceptBackingTotals).forEach(major);
+  }
   const result = normalizeMarketplaceState(value);
   for (const key of ["orders", "transactions", "topUps", "backings", "createdConcepts"] as const) {
     const rows = value[key];
@@ -424,11 +440,11 @@ function validatedLegacy(value: Record<string, unknown>) {
     for (const [index, row] of rows.entries()) {
       if (key === "orders") {
         const order = result.state.orders[index];
-        if (row.items.length !== order.items.length || parseAmountToAtomic(row.total) !== order.totalAtomic) throw Error("Invalid legacy order.");
-        parseAmountToAtomic(row.balanceAfter);
-        for (const item of row.items) parseAmountToAtomic(item.unitPrice);
+        if (row.items.length !== order.items.length || major(row.total) !== order.totalAtomic) throw Error("Invalid legacy order.");
+        major(row.balanceAfter);
+        for (const item of row.items) major(item.unitPrice);
       } else if (key !== "createdConcepts") {
-        parseAmountToAtomic(row[key === "topUps" ? "amount" : key === "transactions" ? "creditsSpent" : "credits"]);
+        major(row[key === "topUps" ? "amount" : key === "transactions" ? "creditsSpent" : "credits"]);
       }
     }
   }

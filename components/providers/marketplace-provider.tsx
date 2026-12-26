@@ -106,7 +106,7 @@ interface MarketplaceContextValue {
   exportData: () => string;
   importData: (raw: string) => Promise<ActionResult>;
   addFeed: (input: AddFeedInput) => Promise<FeedActionResult>;
-  refreshFeed: (subscriptionId: string, force?: boolean) => Promise<FeedActionResult>;
+  refreshFeed: (subscriptionId: string, force?: boolean, signal?: AbortSignal) => Promise<FeedActionResult>;
   updateFeedSubscription: (subscriptionId: string, patch: Partial<Pick<FeedSubscription, "title" | "enabled" | "category" | "priceAtomic" | "refreshIntervalMinutes">>) => ActionResult;
   removeFeed: (subscriptionId: string) => void;
   clearFeedCache: (feedUrl: string) => Promise<void>;
@@ -388,7 +388,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const refreshFeed = async (subscriptionId: string, force = true): Promise<FeedActionResult> => {
+  const refreshFeed = async (subscriptionId: string, force = true, signal?: AbortSignal): Promise<FeedActionResult> => {
     if (!navigator.onLine) {
       const message = copy("You're offline. Reconnect to refresh feeds.", "当前离线。重新联网后才能刷新订阅源。");
       notify(message, "error");
@@ -398,7 +398,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     refreshingFeedsRef.current.add(subscriptionId);
     try {
       const before = stateRef.current;
-      const result = await feedService.refresh(before, subscriptionId, { force });
+      const result = await feedService.refresh(before, subscriptionId, { force, signal });
+      if (result.error?.code === "CANCELLED") return { ok: false, message: copy("Refresh cancelled.", "刷新已取消。") };
       if (before !== stateRef.current || !await setState(result.state)) throw Error("Market changed. Retry refresh.");
       if (result.error) {
         notify(result.error.message, "error");
@@ -410,7 +411,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       const confirmationNote = result.status.notModified
         ? copy(" The server confirmed the cached copy is still current.", " 服务器确认缓存内容仍是最新的。")
         : "";
-      const degradationNote = result.status.status === "DEGRADED"
+      const degradationNote = result.status.deliveryPath === "proxy"
         ? copy(" Delivered through a fallback path.", " 已通过回退通道获取。")
         : "";
       notify(
@@ -432,8 +433,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
+    const controller = new AbortController();
     const runDueFeeds = async () => {
-      if (document.visibilityState !== "visible" || cancelled) return;
+      if (!navigator.onLine || document.visibilityState !== "visible" || cancelled) return;
       const due = stateRef.current.feedSubscriptions
         .filter((subscription) => feedService.isDue(subscription, stateRef.current.feedRefreshStates[subscription.id]))
         .slice(0, 2);
@@ -443,7 +445,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         refreshingFeedsRef.current.add(subscription.id);
         try {
           const before = stateRef.current;
-          const result = await feedService.refresh(before, subscription.id, { force: false });
+          const result = await feedService.refresh(before, subscription.id, { force: false, signal: controller.signal });
           if (before === stateRef.current && !cancelled) await setState(result.state);
         } finally {
           refreshingFeedsRef.current.delete(subscription.id);
@@ -455,6 +457,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     document.addEventListener("visibilitychange", runDueFeeds);
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(initial);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", runDueFeeds);
@@ -484,10 +487,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     setState((current) => {
       const nextRefreshStates = { ...current.feedRefreshStates };
       delete nextRefreshStates[subscriptionId];
+      const removed = current.feedSubscriptions.find(entry => entry.id === subscriptionId);
       return {
         ...current,
         feedSubscriptions: current.feedSubscriptions.filter((subscription) => subscription.id !== subscriptionId),
         feedRefreshStates: nextRefreshStates,
+        feedItems: current.feedItems.map(item => item.subscriptionId === subscriptionId && removed
+          ? { ...item, archivedPriceAtomic: removed.priceAtomic } : item),
       };
     });
     notify(copy("Subscription removed. Collected items were preserved.", "订阅已移除，收藏内容已保留。"));

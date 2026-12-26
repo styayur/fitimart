@@ -20,7 +20,7 @@ import { useLanguage } from "@/components/providers/language-provider";
 import { ProductCard } from "@/components/product/product-card";
 import { ConceptCard } from "@/components/concept/concept-card";
 import { downloadReceipt } from "@/components/product/checkout-view";
-import { formatCompactMoney, formatDateTime, formatMoney } from "@/lib/format";
+import { formatCompactMoney, formatDateTime, formatExactMoney, formatMoney } from "@/lib/format";
 import { addAtomic, multiplyAtomic, parseAmountToAtomic } from "@/lib/money";
 
 export function DashboardStats() {
@@ -50,7 +50,7 @@ export function DashboardStats() {
   const library = products.filter((p) => libraryProductIds.includes(p.id));
   const watched = allConcepts.filter((p) => watchedConceptIds.includes(p.id));
   const totalSpentAtomic = orders.reduce((total, order) => addAtomic(total, order.totalAtomic), "0");
-  const exactBalance = hydrated ? formatMoney(balanceAtomic, economy, language) : "—";
+  const exactBalance = hydrated ? formatExactMoney(balanceAtomic, economy, language) : "—";
   const copyBalance = async () => {
     if (!hydrated) return;
     try {
@@ -89,7 +89,7 @@ export function DashboardStats() {
           <strong className="wallet-value" aria-label={exactBalance}>
             {hydrated
               ? showExactBalance
-                ? formatMoney(balanceAtomic, economy, language)
+                ? formatExactMoney(balanceAtomic, economy, language)
                 : formatCompactMoney(balanceAtomic, economy, language)
               : "—"}
           </strong>
@@ -232,7 +232,7 @@ export function DashboardStats() {
                         {c("passes", "张通行证")}
                       </small>
                     </span>
-                    <strong>−{formatMoney(order.totalAtomic, economy, language)}</strong>
+                    <strong>−{formatExactMoney(order.totalAtomic, order, language)}</strong>
                     <span className="badge badge-live">
                       {c("Complete", "已完成")}
                     </span>
@@ -242,7 +242,7 @@ export function DashboardStats() {
                       <div className="order-line" key={item.productId}>
                         {(() => { const product = products.find((entry) => entry.id === item.productId); return product ? <Link href={productHref(product)}>{item.name} × {item.quantity}</Link> : <span>{item.name} × {item.quantity}</span>; })()}
                         <span>
-                          {formatMoney(multiplyAtomic(item.unitPriceAtomic, item.quantity), economy, language)}
+                          {formatExactMoney(multiplyAtomic(item.unitPriceAtomic, item.quantity), order, language)}
                         </span>
                       </div>
                     ))}

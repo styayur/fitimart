@@ -22,6 +22,7 @@ export interface ParsedFeed {
   items: ParsedFeedItem[];
   /** True when the source contained more items than the parse limit. */
   truncated: boolean;
+  sourceHasMore?: boolean;
   /** Total items parsed before the limit was applied. */
   totalParsed: number;
 }
@@ -95,6 +96,14 @@ function safeDescription(html: string | undefined, plain: string | undefined): s
   return sanitizeFeedText(html || plain || "").slice(0, 4000);
 }
 
+function hasNextLink(value: unknown) {
+  return arrayOf(value).some(link => {
+    if (!link || typeof link !== "object") return false;
+    const record = link as Record<string, unknown>;
+    return textOf(record["@rel"]) === "next" && !!textOf(record["@href"]);
+  });
+}
+
 function parseRss(root: Record<string, unknown>): ParsedFeed {
   const rss = (root.rss ?? root.RDF ?? root["rdf:RDF"]) as Record<string, unknown> | undefined;
   const channel = rss?.channel as Record<string, unknown> | undefined;
@@ -126,6 +135,7 @@ function parseRss(root: Record<string, unknown>): ParsedFeed {
   });
   return {
     format: "RSS",
+    sourceHasMore: hasNextLink(channel["atom:link"]) || hasNextLink(channel.link),
     title: sanitizeFeedTitle(firstText(channel, "title")) || "Untitled RSS feed",
     homePageUrl: safeHttpUrl(feedLink),
     language,
@@ -176,6 +186,7 @@ function parseAtom(root: Record<string, unknown>): ParsedFeed {
   });
   return {
     format: "ATOM",
+    sourceHasMore: hasNextLink(feed.link),
     title: sanitizeFeedTitle(firstText(feed, "title")) || "Untitled Atom feed",
     homePageUrl,
     language,
@@ -228,6 +239,7 @@ function parseJsonFeed(body: string): ParsedFeed {
   });
   return {
     format: "JSON_FEED",
+    sourceHasMore: typeof document.next_url === "string" && !!document.next_url.trim(),
     title: sanitizeFeedTitle(typeof document.title === "string" ? document.title : "") || "Untitled JSON Feed",
     homePageUrl: typeof document.home_page_url === "string" ? safeHttpUrl(document.home_page_url) : undefined,
     language,
@@ -240,6 +252,7 @@ function parseJsonFeed(body: string): ParsedFeed {
 export interface ParseFeedOptions {
   contentType?: string;
   maxItems?: number;
+  knownIdentifiers?: ReadonlySet<string>;
 }
 
 /** Default upper bound on items parsed from a single feed response. */
@@ -247,16 +260,35 @@ export const DEFAULT_PARSE_LIMIT = 200;
 /** Absolute ceiling regardless of caller options. */
 export const MAX_PARSE_LIMIT = 500;
 
+function selectItems(parsed: ParsedFeed, options: ParseFeedOptions): ParsedFeed {
+  const requested = options.maxItems ?? DEFAULT_PARSE_LIMIT;
+  if (!Number.isSafeInteger(requested) || requested < 1) throw new RangeError("Invalid feed limit.");
+  const limit = Math.min(requested, MAX_PARSE_LIMIT);
+  const unique = new Map<string, ParsedFeedItem>();
+  for (const item of parsed.items) {
+    const previous = unique.get(item.itemIdentifier);
+    if (!previous || (item.publishedAt ?? "") > (previous.publishedAt ?? "")) unique.set(item.itemIdentifier, item);
+  }
+  if (!unique.size) throw new FeedServiceError("INVALID_FEED", "The feed contains no usable items.");
+  const items = [...unique.values()];
+  if (items.length > limit) {
+    // Preserve publisher order for ties and undated items. Prioritize unseen articles.
+    const known = options.knownIdentifiers;
+    items.sort((a, b) => Number(!!known?.has(a.itemIdentifier)) - Number(!!known?.has(b.itemIdentifier))
+      || (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  }
+  return { ...parsed, items: items.slice(0, limit), truncated: items.length > limit, totalParsed: parsed.items.length };
+}
+
 export function parseFeed(body: string, options: ParseFeedOptions = {}): ParsedFeed {
+  const maxBytes = 6 * 1024 * 1024;
+  if (body.length > maxBytes || new TextEncoder().encode(body).byteLength > maxBytes) {
+    throw new FeedServiceError("OVERSIZED", "The feed is larger than the 6 MiB safety limit.");
+  }
   const trimmed = body.replace(/^\uFEFF/, "").trim();
   if (!trimmed) throw new FeedServiceError("MALFORMED_CONTENT", "The feed response was empty.");
-  if (trimmed.length > 6 * 1024 * 1024) throw new FeedServiceError("OVERSIZED", "The feed is larger than the 6 MiB safety limit.");
-  const limit = Math.min(options.maxItems ?? DEFAULT_PARSE_LIMIT, MAX_PARSE_LIMIT);
   if (trimmed.startsWith("{") || /json/i.test(options.contentType ?? "") && !trimmed.startsWith("<")) {
-    const jsonFeed = parseJsonFeed(trimmed);
-    const total = jsonFeed.items.length;
-    const items = jsonFeed.items.slice(0, limit);
-    return { ...jsonFeed, items, truncated: total > limit, totalParsed: total };
+    return selectItems(parseJsonFeed(trimmed), options);
   }
   const prologWithoutCdata = trimmed.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   if (/<!doctype|<!entity/i.test(prologWithoutCdata)) {
@@ -274,8 +306,5 @@ export function parseFeed(body: string, options: ParseFeedOptions = {}): ParsedF
     throw new FeedServiceError("INVALID_XML", "The feed XML could not be parsed.");
   }
   const parsed = document.feed ? parseAtom(document) : parseRss(document);
-  const total = parsed.items.length;
-  const items = parsed.items.slice(0, limit);
-  if (!items.length) throw new FeedServiceError("INVALID_FEED", "The feed contains no usable items.");
-  return { ...parsed, items, truncated: total > limit, totalParsed: total };
+  return selectItems(parsed, options);
 }

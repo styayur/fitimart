@@ -76,6 +76,7 @@ export interface FeedItem {
   sourceLanguage?: string;
   importStatus: FeedImportStatus;
   productId: string;
+  archivedPriceAtomic?: AtomicAmount;
 }
 
 export interface FeedRefreshState {
@@ -92,6 +93,8 @@ export interface FeedRefreshState {
   usedCache: boolean;
   /** True when the source contained more items than the local parse limit. */
   truncated?: boolean;
+  sourceHasMore?: boolean;
+  proxyId?: ProxyAdapterId;
   /** True when the server answered 304 and the cached body was confirmed current. */
   notModified?: boolean;
   /** When the body came from cache, its cache timestamp. */

@@ -380,7 +380,7 @@ test("failure backoff applies bounded jitter around the base interval", async ()
     const result = await service.refresh(state, draft.subscription.id, { force: true });
     return new Date(result.status.nextAttemptAt).getTime();
   };
-  const before = Date.now();
+  const before = now().getTime();
   const lowAt = await build(() => 0);
   const highAt = await build(() => 1);
   assert.ok(lowAt - before >= 48_000 && lowAt - before <= 51_000);

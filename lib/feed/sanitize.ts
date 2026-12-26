@@ -28,6 +28,7 @@ function decodeBasicEntities(value: string): string {
  */
 export function sanitizeFeedText(input: string | undefined): string {
   if (!input) return "";
+  if (!/[<&]/.test(input)) return input.trim();
   if (typeof DOMParser !== "undefined") {
     const document = new DOMParser().parseFromString(`<body>${input}</body>`, "text/html");
     document.querySelectorAll(DANGEROUS_ELEMENTS).forEach((element) => element.remove());
