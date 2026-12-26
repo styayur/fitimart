@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -29,6 +30,8 @@ import { catalogService } from "@/lib/catalog-service";
 import { loadMotionPrefs } from "@/lib/motion-prefs";
 import { FeedService, type AddFeedInput } from "@/lib/feed/feed-service";
 import { translationService } from "@/lib/translation/translation-service";
+import { agora, configOf, enter, freshWorld, park, type World, type Config } from "@/lib/worlds";
+import { validRule, type Rule } from "@/lib/value";
 import { TabSync } from "@/lib/tab-sync";
 import type {
   Concept,
@@ -56,7 +59,15 @@ type PurchaseResult = {
 type ActionResult = { ok: boolean; message: string };
 type FeedActionResult = ActionResult & { refreshState?: FeedRefreshState; duplicate?: boolean };
 
+type WorldAction = {kind:"create"; config:Config} | {kind:"switch"; id:string} |
+  {kind:"fork"; name:string} | {kind:"price";rule:Rule} | {kind:"reset"|"delete"};
 interface MarketplaceContextValue {
+  world: World;
+  worlds: World[];
+  changeWorld: (action:WorldAction)=>Promise<boolean>;
+  shelves: NonNullable<PersistedMarketplaceState["shelves"]>;
+  setCover: (productId:string,src?:string)=>Promise<boolean>;
+  editShelf: (name:string,id?:string,remove?:boolean)=>void;
   hydrated: boolean;
   migrationWarnings: string[];
   balanceAtomic: AtomicAmount;
@@ -219,13 +230,61 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 3600);
   };
 
+  const world = state.world ?? agora;
+  const changeWorld = async (action:WorldAction) => {
+    if (!hydrated || stateRef.current !== state || settlementLockRef.current) return false;
+    const blank = createInitialMarketplaceState();
+    let next: PersistedMarketplaceState;
+    switch (action.kind) {
+      case "price":
+        if (!validRule(action.rule)) return false;
+        next = {...state, world:{...world, rule:action.rule}, parked:state.parked ?? []};
+        break;
+      case "switch": next=enter(state,action.id); break;
+      case "create": next=enter(state,freshWorld(blank,action.config,crypto.randomUUID())); break;
+      case "fork": {
+        const name=action.name.trim();
+        if (!name || name.length>60) return false;
+        next=enter(state,{...structuredClone(park(state)),world:{...world,id:crypto.randomUUID(),name}});
+        break;
+      }
+      case "reset":
+        next={...freshWorld(blank,configOf(state),world.id),parked:state.parked??[],languagePreference:preference};
+        break;
+      case "delete": next=enter(state,"default",true); break;
+    }
+    if (!await setState(next)) return false;
+    setToasts([]);
+    return true;
+  };
+  const editShelf = (name:string,id?:string,remove=false) => {
+    name=name.trim();
+    if (!name || name.length>60) return;
+    void setState(current=>{
+      const shelves=current.shelves??[];
+      const found=shelves.find(s=>s.name===name);
+      if (remove) return {...current,shelves:shelves.filter(s=>s!==found)};
+      if (!found) return {...current,shelves:[...shelves,{name,ids:[]}]};
+      if (!id) return current;
+      const ids=found.ids.includes(id)?found.ids.filter(v=>v!==id):[...found.ids,id];
+      return {...current,shelves:shelves.map(s=>s===found?{name,ids}:s)};
+    });
+  };
   const retainedFeedProductIds = useMemo(
     () => [...new Set([...state.libraryProductIds, ...state.favoriteProductIds, ...state.cartProductIds])],
     [state.libraryProductIds, state.favoriteProductIds, state.cartProductIds],
   );
   const products = useMemo(
-    () => catalogService.list(curatedProducts, state.feedSubscriptions, state.feedItems, retainedFeedProductIds),
-    [state.feedSubscriptions, state.feedItems, retainedFeedProductIds],
+    () => {
+      const list=catalogService.list(curatedProducts, state.feedSubscriptions, state.feedItems, retainedFeedProductIds, world.rule);
+      if(!state.artwork?.length) return list;
+      const covers=new Map(state.artwork.map(a=>[a.productId,a.src]));
+      return list.map((p):Product=>{
+        const src=covers.get(p.id);
+        return src?{...p,covers:[...(p.covers??[]),{kind:"user",source:"Local file",license:"Personal use",src}]}:p;
+      });
+    },
+    [state.feedSubscriptions, state.feedItems, retainedFeedProductIds,world.rule,state.artwork],
   );
   const allConcepts = useMemo(() => [...state.createdConcepts, ...seedConcepts], [state.createdConcepts]);
   const productMap = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
@@ -284,6 +343,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     if (settlementLockRef.current) return { ok: false, totalAtomic: "0", message: copy("This purchase is already being settled.", "这笔购买正在结算。") };
     settlementLockRef.current = true;
     try {
+      if (stateRef.current !== state) return {ok:false,totalAtomic:"0",message:copy("Market changed. Review the current price and try again.","市场已变化，请核对最新价格后重试。")};
       const result = orderService.settle(stateRef.current, products, `FITI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, new Date().toISOString(), singleProductId);
       if (!result.ok) {
         const message = result.reason === "empty"
@@ -553,6 +613,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const value: MarketplaceContextValue = {
     hydrated,
+    setCover:async (productId,src)=>{
+      if (stateRef.current!==state || !productMap.has(productId)) return false;
+      const artwork=(state.artwork??[]).filter(a=>a.productId!==productId);
+      if(src) artwork.push({productId,src});
+      return setState({...state,artwork});
+    },
+    world, worlds:[world,...(state.parked??[]).map(s=>s.world!)], changeWorld, shelves: state.shelves??[], editShelf,
     migrationWarnings: state.migrationWarnings,
     balanceAtomic: state.wallet.balanceAtomic,
     economy: state.economy,
@@ -571,7 +638,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     createdConcepts: state.createdConcepts,
     transactions: state.transactions,
     products,
-    curatedProducts,
+    curatedProducts:products.filter(p=>p.origin.kind==="CURATED"),
     allConcepts,
     feedSources: state.feedSources,
     feedSubscriptions: state.feedSubscriptions,
@@ -637,7 +704,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
           </button>
         </div>
       )}
-      {children}
+      <Fragment key={world.id}>{children}</Fragment>
       <div className="toast-region" aria-live="polite" aria-atomic="false">
         {toasts.map((toast) => (
           <div className="toast" data-kind={toast.kind} key={toast.id} role="status">

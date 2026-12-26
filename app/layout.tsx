@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 import { MarketplaceProvider } from "@/components/providers/marketplace-provider";
 import "./globals.css";
 import "./storefront.css";
+import "./axiology.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({

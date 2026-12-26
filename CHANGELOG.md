@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.0 — Axiology
+
+- Explore a bilingual storefront, gallery and compact catalog with local illustrated editions, saved layouts, discovery orders and personal collections.
+- Try eight exact pricing rules in independent market worlds. The default market keeps existing Agora data. New receipts preserve product snapshots.
+- Run optional local choice sessions with versioned protocols, seeded ordering, consent-based event export and deterministic replay. See the [Research Kit](research/README.md).
+- Review the [acceptance matrix](docs/acceptance/v0.3.0/RTM.md) and [storage boundaries](docs/STORAGE.md) before restoring a backup. All transactions are simulated.
+
 ## 0.2.0 — Agora
 
 The first stable release promotes the Assurance candidate with the same marketplace behavior, storage schema and dependency versions. It includes precise simulated settlement, recoverable migration, bounded feed refresh, bilingual wallet controls and direct purchases. See the [release record](docs/acceptance/v0.2.0/RELEASE-CHECKLIST.md) for checksums and qualification.

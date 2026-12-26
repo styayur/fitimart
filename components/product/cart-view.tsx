@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Minus, Plus, ShieldCheck, ShoppingBag, Trash2 } 
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { ProductIcon } from "@/components/product/product-icon";
-import { formatMoney } from "@/lib/format";
+import { formatExactMoney as formatMoney } from "@/lib/format";
 import { addAtomic, compareAtomic, multiplyAtomic } from "@/lib/money";
 import { quantityFor } from "@/lib/commerce";
 import { productHref } from "@/lib/links";

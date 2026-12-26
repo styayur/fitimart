@@ -8,9 +8,17 @@ Language preference remains under fitimart-language. Raw feed and translation ca
 
 Use Settings to export the complete v2 market before reset or downgrade. Import in a fresh profile and compare balance, orders and sources. Derived caches are separate. Reset replaces active state and retains migration sources. Older builds see only the old snapshot and may lack quota for a newer export. Do not clear the shared origin. Names are collision guards only. Origin-wide estimates cannot reserve room and an automatic persist request would cover sibling apps. Keep a file backup.
 
+## Axiology worlds
+
+An absent world means Agora with fixed base prices. A read alone never writes a new balance. The v2 record store accepts optional world metadata, parked states, named shelves and personal artwork. Switching swaps the complete active state with a flat parked entry inside the same revision-checked transaction. Imports validate every parked entry and require unique IDs and exactly one default. No downgrade path writes from an older app are supported. Close other versions before switching.
+
+Create starts with the built-in catalog. Duplicate copies the active state and subscription preferences into a distinct ID. Configuration export contains the name, pricing rule and economy including starting credit. Import creates another world without orders or subscriptions. The Settings backup includes all worlds and personal images. A full reset affects every world. World reset discards only the active world's local records and reuses its initial wealth policy. Settings wallet reset retains the ledger.
+
+Language, layout and motion preferences are browser-wide. Read markers use a per-world localStorage key, retaining the old default key. Read markers and shared raw-response and translation caches are outside the market backup. They can survive a world reset. A tab becomes stale when another commits a switch. Reload to follow the active world. Export before destructive actions.
+
 ## Assurance verification
 
-Run `node scripts/check_storage.cjs` from a full checkout with the five historical release tags available. Set `PLAYWRIGHT_CORE` to the Playwright driver package directory as shown in [CI](../.github/workflows/ci.yml). This loads the historical modules directly in isolated contexts and exercises real IndexedDB commits, interruptions, stale revisions and exports. Use `python scripts/check_assurance.py out` after the root build to exercise the settings and checkout interfaces.
+Run `node scripts/check_storage.cjs` from a full checkout with the six historical release tags available. Set `PLAYWRIGHT_CORE` to the Playwright driver package directory as shown in [CI](../.github/workflows/ci.yml). This loads the historical modules directly in isolated contexts and exercises real IndexedDB commits, interruptions, stale revisions and exports. Use `python scripts/check_assurance.py out` after the root build to exercise the settings and checkout interfaces.
 
 ## Evidence
 

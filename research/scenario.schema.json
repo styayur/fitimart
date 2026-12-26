@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fitimart choice scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "wealthAtomic",
+    "order",
+    "hideSource",
+    "limit",
+    "rule"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "wealthAtomic": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,35})$" },
+    "order": { "enum": ["neutral", "random", "ascending"] },
+    "hideSource": { "type": "boolean" },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 120 },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "seed", "uniformAtomic", "percent"],
+      "properties": {
+        "mode": {
+          "enum": [
+            "fixed",
+            "random",
+            "uniform",
+            "zero",
+            "scarcity",
+            "popularity",
+            "reverse",
+            "custom"
+          ]
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "uniformAtomic": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,29})$"
+        },
+        "percent": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    }
+  }
+}

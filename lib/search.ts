@@ -66,6 +66,7 @@ export function filterAndSortProducts(
       [
         item.name,
         item.provider,
+        item.type,
         item.description,
         item.tags.join(" "),
         item.capabilities.join(" "),
@@ -85,6 +86,8 @@ export function filterAndSortProducts(
 
   return [...filtered].sort((a, b) => {
     switch (filters.sort) {
+      case "neutral":
+        return 0;
       case "price-low":
         return compareAtomic(a.priceAtomic, b.priceAtomic);
       case "price-high":

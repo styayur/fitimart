@@ -83,11 +83,16 @@ export function CheckoutView() {
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const [order, setOrder] = useState<MarketOrder | null>(null);
   const [message, setMessage] = useState("");
-  const [accepted, setAccepted] = useState(false);
+  const [consent, setConsent] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [celebrateAnimations] = useState(() => loadMotionPrefs().celebrationAnimations);
   const items = products.filter((product) => cartProductIds.includes(product.id));
   const totalAtomic = items.reduce((total, product) => addAtomic(total, multiplyAtomic(product.priceAtomic, quantityFor(cartQuantities, product.id))), "0");
+  const signature=JSON.stringify([economy.currencyCode,items.map(p=>[p.id,p.priceAtomic,quantityFor(cartQuantities,p.id)])]);
+  const accepted=consent===signature;
+  useEffect(()=>{
+    if(order) document.getElementById("purchase-heading")?.focus();
+  },[order]);
   if (!hydrated) return <div className="skeleton" style={{ height: 420 }} />;
   if (order) {
     const before = addAtomic(order.balanceAfterAtomic, order.totalAtomic);
@@ -97,9 +102,9 @@ export function CheckoutView() {
         {celebrateAnimations ? <PurchaseCelebration /> : null}
         <div className="success-seal"><Check size={34} /></div>
         <span className="section-overline">{c("Simulated purchase complete", "模拟购买已完成")}</span>
-        <h1>{t("checkout.successTitle")}</h1>
+        <h1 tabIndex={-1} id="purchase-heading">{t("checkout.successTitle")}</h1>
         <p>{t("checkout.successBody")}</p>
-        <div className="purchase-balance-update" role="status" aria-live="polite">
+        <div className="purchase-balance-update">
           <small>{t("checkout.remaining")}</small>
           <strong><AnimatedBalance from={before} to={order.balanceAfterAtomic} order={order} language={language} animated={celebrateAnimations} /></strong>
         </div>
@@ -138,13 +143,13 @@ export function CheckoutView() {
     );
   }
   const confirm = async () => {
-    if (confirming) return;
+    if (!accepted || confirming) return;
     setConfirming(true);
     const result = await purchase();
     setMessage(result.message);
     if (result.ok && result.order) {
       setOrder(result.order);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth" });
     }
     setConfirming(false);
   };
@@ -191,7 +196,7 @@ export function CheckoutView() {
           <div className="summary-total"><span>{c("You pay", "本次支付")}</span><strong>{formatMoney(totalAtomic, economy, language)}</strong></div>
           <div className="order-line"><span>{c("Balance after payment", "支付后余额")}</span><span>{compareAtomic(totalAtomic, balanceAtomic) <= 0 ? formatMoney(subtractAtomic(balanceAtomic, totalAtomic), economy, language) : "—"}</span></div>
           <label className="checkout-consent">
-            <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+            <input type="checkbox" checked={accepted} onChange={(event) => setConsent(event.target.checked?signature:"")} />
             <span>{c("I understand this is a simulated purchase with no real payment, provider access, or asset ownership.", "我了解这是模拟购买，不涉及真实付款、服务访问权或资产所有权。")}</span>
           </label>
           {message && <p role="alert" className="commerce-error">{message}</p>}

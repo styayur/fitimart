@@ -26,6 +26,7 @@ type ConceptSeed = {
 };
 
 const icons: Record<ProductType, string> = {
+  ARTWORK:"pen", CONCEPT:"spark", EXPERIENCE:"layers", PUBLIC_GOOD:"grid", FICTION:"pen", GENERIC:"diamond",
   API: "braces", TOKEN: "diamond", EXTENSION: "grid", PLUGIN: "puzzle",
   MCP: "connector", MODEL: "brain", AGENT: "bot", DATASET: "database",
   PROTOCOL: "arrows", TOOL: "wrench", ARTICLE: "pen", PUBLICATION: "layers", RESEARCH: "database", PROJECT: "code", IDEA: "spark", VIRTUAL_GOOD: "diamond",

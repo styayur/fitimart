@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Heart,
   Menu,
-  Rss,
   Search,
   ShoppingBag,
   Wallet,
@@ -36,58 +35,120 @@ export function Navbar() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
-  const { cartProductIds, cartQuantities, balanceAtomic, economy, hydrated } = useMarketplace();
-  const { language, t } = useLanguage();
+  const {
+    world,
+    cartProductIds,
+    cartQuantities,
+    balanceAtomic,
+    economy,
+    hydrated,
+  } = useMarketplace();
+  const { language } = useLanguage();
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const items = [
-    { href: "/", label: c("Discover", "发现") },
-    { href: "/marketplace", label: c("Marketplace", "能力商店") },
-    { href: "/feeds", label: t("nav.feeds"), icon: Rss },
+    { href: "/marketplace", label: c("Market", "市场") },
+    { href: "/library", label: c("Collection", "收藏库") },
+    { href: "/worlds", label: c("Worlds", "平行市场") + " · " + world.name },
+    { href: "/lab", label: c("Lab", "实验室") },
+    { href: "/feeds", label: c("Feeds", "信息来源") },
+    { href: "/settings", label: c("Settings", "设置") },
     { href: "/future", label: c("Future market", "未来市场") },
-    { href: "/library", label: c("My collection", "我的收藏库") },
   ];
-  const count = cartProductIds.reduce((total, id) => total + quantityFor(cartQuantities, id), 0);
+  const count = cartProductIds.reduce(
+    (total, id) => total + quantityFor(cartQuantities, id),
+    0,
+  );
   return (
     <>
       <header className="site-header">
         <div className="container navbar">
           <Link href="/" className="brand" aria-label="Fitimart home">
-            <span className="brand-mark"><ShoppingBag size={20} /></span>
-            <span>fiti<span className="brand-light">mart</span><span className="brand-period">.</span></span>
+            <span className="brand-mark">
+              <ShoppingBag size={20} />
+            </span>
+            <span>
+              fiti<span className="brand-light">mart</span>
+              <span className="brand-period">.</span>
+            </span>
           </Link>
-          <nav className="nav-links" aria-label={c("Primary navigation", "主导航")}>
-            {items.map((item) => (
+          <nav
+            className="nav-links"
+            aria-label={c("Primary navigation", "主导航")}
+          >
+            {items.slice(0, 2).map((item) => (
               <Link
                 className="nav-link"
-                aria-current={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)) ? "page" : undefined}
+                aria-current={
+                  pathname === item.href ||
+                  (item.href !== "/" && pathname.startsWith(item.href))
+                    ? "page"
+                    : undefined
+                }
                 href={item.href}
                 key={item.href}
               >
-                {item.icon ? <item.icon size={13} aria-hidden="true" /> : null}
                 {item.label}
-                {item.href === "/future" && <span className="nav-new">Next</span>}
               </Link>
             ))}
           </nav>
+          <form
+            className="global-find"
+            role="search"
+            action={(process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/marketplace/"}
+          >
+            <Search size={18} />
+            <input
+              name="q"
+              aria-label={c("Search all items", "搜索全部商品")}
+              placeholder={c(
+                "Search items, creators and topics",
+                "搜索商品、创作者与主题",
+              )}
+            />
+            <button type="submit" aria-label={c("Submit search", "提交搜索")}>
+              ↵
+            </button>
+          </form>
           <div className="nav-actions">
             <button
               className="icon-button"
               type="button"
-              onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
+              onClick={() =>
+                window.dispatchEvent(new Event("open-command-palette"))
+              }
               aria-label={c("Search market", "搜索市场")}
               title="Ctrl / ⌘ K"
             >
               <Search size={18} />
             </button>
             <LanguageToggle />
-            <Link className="icon-button nav-favorites" href="/favorites" aria-label={c("Favorites", "心愿单")}>
+            <Link
+              className="icon-button nav-favorites"
+              href="/favorites"
+              aria-label={c("Favorites", "心愿单")}
+            >
               <Heart size={18} />
             </Link>
-            <Link className="wallet-button" href="/dashboard" aria-label={`${c("Wallet", "钱包")}: ${hydrated ? formatMoney(balanceAtomic, economy, language) : "—"}`}>
+            <Link
+              className="wallet-button"
+              href="/dashboard"
+              aria-label={`${c("Wallet", "钱包")}: ${hydrated ? formatMoney(balanceAtomic, economy, language) : "—"}`}
+            >
               <Wallet size={16} />
-              <span>{hydrated ? formatCompactMoney(balanceAtomic, economy, language) : "—"}</span>
+              <span>
+                {hydrated
+                  ? formatCompactMoney(balanceAtomic, economy, language)
+                  : "—"}
+              </span>
             </Link>
-            <Link className="bag-button" href="/cart" aria-label={c(`Shopping bag, ${count} items`, `购物袋，${count} 件商品`)}>
+            <Link
+              className="bag-button"
+              href="/cart"
+              aria-label={c(
+                `Shopping bag, ${count} items`,
+                `购物袋，${count} 件商品`,
+              )}
+            >
               <ShoppingBag size={18} />
               <span>{count}</span>
             </Link>
@@ -104,9 +165,16 @@ export function Navbar() {
           </div>
         </div>
         {mobileOpen && (
-          <nav className="mobile-menu" aria-label={c("Mobile navigation", "移动导航")}>
+          <nav
+            className="mobile-menu"
+            aria-label={c("Mobile navigation", "移动导航")}
+          >
             {items.map((item) => (
-              <Link href={item.href} key={item.href} onClick={() => setMobileOpen(false)}>
+              <Link
+                href={item.href}
+                key={item.href}
+                onClick={() => setMobileOpen(false)}
+              >
                 {item.label}
               </Link>
             ))}

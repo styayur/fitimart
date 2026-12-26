@@ -95,6 +95,7 @@ jobs:
           title="Fitimart $GITHUB_REF_NAME"
           case "$GITHUB_REF_NAME" in
             v0.2.0-rc.1) title="v0.2.0-rc.1 — Assurance" ;;
+            v0.3.0) title="v0.3.0 — Axiology"; args+=(--latest) ;;
             v0.2.0) title="v0.2.0 — Agora"; args+=(--latest) ;;
           esac
           gh release create "$GITHUB_REF_NAME" "release/$archive" "release/$archive.sha256" \

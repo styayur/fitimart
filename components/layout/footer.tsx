@@ -33,6 +33,8 @@ export function Footer() {
         <div>
           <h3>{c("About Fitimart", "关于 Fitimart")}</h3>
           <Link className="footer-link" href="/manifesto">{c("Our idea", "我们的想法")}</Link>
+          <Link className="footer-link" href="/worlds">{c("Market worlds","平行市场")}</Link>
+          <Link className="footer-link" href="/lab">{c("Axiology Lab","价值实验室")}</Link>
           <Link className="footer-link" href="/settings">{c("Settings & data", "设置与数据")}</Link>
           <a className="footer-link" href="https://github.com/styayur/fitimart" target="_blank" rel="noreferrer">GitHub</a>
         </div>

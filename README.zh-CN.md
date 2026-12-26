@@ -1,18 +1,18 @@
 # Fitimart
 
-[v0.2.0 — Agora](CHANGELOG.md) · [架构设计](docs/ARCHITECTURE.md)
+[v0.3.0 — Axiology](CHANGELOG.md) · [架构设计](docs/ARCHITECTURE.md)
 
-**静态优先、由 RSS 驱动的实验性内容市场，并带有可配置的虚拟经济。**
+在商城、画廊和目录间切换，浏览原创作品与公开订阅，模拟结算后在本地整理收藏。菜单中的**平行市场**支持独立钱包与定价。**实验室**提供可选的选择实验，详见[研究工具包](research/README.md)。
 
 [English](README.md) · [在线演示](https://styayur.github.io/fitimart/) · [路线图](https://github.com/styayur/fitimart/issues/25) · [架构文档](docs/ARCHITECTURE.md)
 
 **Fitimart 仅为模拟。** 它不处理真实资金，不销售真实服务访问权，不创建加密货币，也不授予资产所有权。公共订阅源、CORS 代理和机器翻译均为第三方尽力而为服务，其可用性、限制与隐私政策分别适用。
 
-![Fitimart 公共 RSS 订阅实测](docs/evidence/live-feeds.png)
+![Axiology 商城](docs/acceptance/v0.3.0/desktop.png)
 
 ## 快速体验
 
-1. 打开 **订阅源**，添加一个公开 RSS、Atom 或 JSON Feed。
+1. 浏览**市场**，或打开**信息来源**，添加一个公开 RSS、Atom 或 JSON Feed。
 2. 查看导入条目、来源信息、源语言与可选机器翻译。
 3. 在尚未拥有且未加入购物袋的商品详情页选择**立即购买**，或将多个商品加入购物袋后模拟结算。
 4. 查看精确收据、收藏库、钱包活动、语言偏好和经济设置。

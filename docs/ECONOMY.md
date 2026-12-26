@@ -2,6 +2,12 @@
 
 Fitimart is a simulation. Virtual credit has no cash value, is not convertible, and does not represent a real financial claim.
 
+## Axiology prices
+
+Each world starts with fixed catalog prices. The uniform rule uses a validated integer count of millionths, zero charges nothing, and custom takes an integer 0–1000 percent of base. Seeded random takes 25–200 percent and simulated scarcity 100–300 percent. Simulated heat H is an integer from 0 to 100. Popularity uses 50 + H percent and inverse popularity 150 − H percent. Multiplication precedes integer division and rounds down to an atomic unit. [Source](../lib/value.ts) defines the stable per-ID draws. No inventory, customer or demand measurements enter these rules.
+
+Changing prices or feed prices updates the bag immediately. Review the checkout quote again when its item IDs, prices, quantities or currency change. Pending mutations and stale commits cannot settle an obsolete quote. Orders retain exact unit prices, quantities, amounts, currency and balance snapshots.
+
 ## Initial wealth modes
 
 New wallets use one of two modes:

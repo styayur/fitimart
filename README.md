@@ -1,18 +1,18 @@
 # Fitimart
 
-[v0.2.0 — Agora](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md)
+[v0.3.0 — Axiology](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md)
 
-Turn articles from public feeds into a virtual storefront. Try checkout, inspect a receipt and experiment with pricing in your browser.
+Browse illustrated editions and public feeds, simulate checkout and organize purchases locally. Switch between storefront, gallery and compact views. Open **Worlds** from the menu for independent wallets and pricing. **Lab** runs optional choice sessions with the [Research Kit](research/README.md).
 
 [简体中文](README.zh-CN.md) · [Live demo](https://styayur.github.io/fitimart/) · [Roadmap](https://github.com/styayur/fitimart/issues/25) · [Documentation](docs/ARCHITECTURE.md)
 
 **Fitimart is simulation-only.** It does not process real money, sell real provider access, create cryptocurrency, or grant ownership rights. Public feeds, CORS proxies, and machine translation are third-party best-effort services with their own availability, limits, and privacy policies.
 
-![Subscription manager showing live RSS feeds](docs/evidence/live-feeds.png)
+![Axiology storefront](docs/acceptance/v0.3.0/desktop.png)
 
 ## Try it
 
-1. Open **Feeds** and subscribe to a public RSS, Atom, or JSON Feed.
+1. Browse **Market**, or open **Feeds** and subscribe to a public RSS, Atom, or JSON Feed.
 2. Review imported entries, provenance, source language, and optional machine translation.
 3. Choose **Buy now** on an unowned item outside the bag, or add several items to the bag and complete simulated checkout.
 4. Inspect the exact receipt, collection, wallet activities, language preference, and economy settings.

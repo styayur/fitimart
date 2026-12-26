@@ -1,3 +1,4 @@
+import { validWorld } from "./worlds.ts";
 import type {
   Concept,
   ExportBundle,
@@ -336,9 +337,29 @@ export function normalizeMarketplaceState(input: unknown): NormalizedStateResult
 }
 
 const fields = Object.keys(createInitialMarketplaceState()) as (keyof PersistedMarketplaceState)[];
+const optional = ["world","parked","shelves","artwork"] as const;
 const conflict = "Market changed in another tab. Reload before trying again.";
 
-function validateState(state: PersistedMarketplaceState) {
+function validateState(state: PersistedMarketplaceState, parked = false): PersistedMarketplaceState {
+  if (state.artwork !== undefined && (!Array.isArray(state.artwork) || state.artwork.some(a=>
+    typeof a.productId!=="string" || typeof a.src!=="string" || a.src.length>700000 ||
+    !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(a.src)))) throw Error("Invalid local covers");
+  if ((state.world !== undefined && !validWorld(state.world)) ||
+      (parked && (!state.world || state.parked !== undefined)) ||
+      (state.shelves !== undefined && (!Array.isArray(state.shelves) ||
+        new Set(state.shelves.map(s=>s.name)).size !== state.shelves.length ||
+        state.shelves.some(s=>typeof s.name !== "string" || !s.name.trim() || s.name.length>60 ||
+          !Array.isArray(s.ids) || s.ids.some(id=>typeof id!=="string"))))) throw Error("Invalid world data");
+  if (!parked && (state.world !== undefined || state.parked !== undefined)) {
+    if (!state.world || !Array.isArray(state.parked)) throw Error("Incomplete worlds");
+    const ids = new Set([state.world.id]);
+    for (const other of state.parked) {
+      validateState(other,true);
+      if (ids.has(other.world!.id)) throw Error("Duplicate world");
+      ids.add(other.world!.id);
+    }
+    if (!ids.has("default")) throw Error("Missing default market");
+  }
   // alpha.3 and early v2 exports predate random wealth. Never redraw these wallets.
   if (state.economy && state.economy.initialWealthMode === undefined) {
     state = { ...state, economy: { ...state.economy, initialWealthMode: "fixed" } };
@@ -378,6 +399,7 @@ function validateState(state: PersistedMarketplaceState) {
     || [...state.topUps, ...state.backings].some(row => !text(row.id) || !text(row.createdAt) || !atomic(row.amountAtomic))
     || state.backings.some(row => !text(row.conceptId))
     || state.createdConcepts.some(row => !text(row.id) || !text(row.slug) || !text(row.name) || !atomic(row.priceAtomic)
+      || row.covers !== undefined || row.edition !== undefined
       || !atomic(row.backingAtomic) || row.origin?.kind !== "USER" || !stringList(row.tags))
     || state.feedSources.some(row => !text(row.id) || !text(row.title) || !assertSafeFeedUrl(row.feedUrl)
       || !["RSS", "ATOM", "JSON_FEED", "UNKNOWN"].includes(row.format)
@@ -491,6 +513,7 @@ function snapshot(db: IDBDatabase) {
         const revision = marker?.prepared ?? marker;
         if (typeof revision !== "string") throw Error("Invalid market revision");
         const state = Object.fromEntries(fields.map(key => [key, rows.get(key)])) as PersistedMarketplaceState;
+        for (const key of optional) if (rows.has(key)) Object.assign(state,{[key]:rows.get(key)});
         resolve({ state: validateState(state), revision, prepared: marker?.prepared, legacy: marker?.legacy });
       } catch (error) { reject(error); }
     };
@@ -509,6 +532,11 @@ export function writeMarketplaceState(db: IDBDatabase, expected: string | undefi
     current.onsuccess = () => {
       if (current.result !== expected) return tx.abort();
       try {
+        for (const key of optional) {
+          if (previous?.[key] === state[key]) continue;
+          if (state[key] === undefined) store.delete(key);
+          else store.put(state[key],key);
+        }
         for (const key of fields) {
           if (!previous || state[key] !== previous[key]) store.put(state[key], key);
         }
@@ -538,7 +566,7 @@ function prepareMarket(db: IDBDatabase) {
       try {
         const legacy = hasLegacyState();
         candidate = legacy ? legacyState() : createNewWalletMarketplaceState();
-        for (const key of fields) store.put(candidate[key], key);
+        for (const key of [...fields,...optional]) if (candidate[key] !== undefined) store.put(candidate[key], key);
         store.put({ prepared: crypto.randomUUID(), legacy }, "revision");
       } catch (error) { tx.abort(); reject(error); }
     };
@@ -557,7 +585,7 @@ async function initializeMarketplace() {
     const revision = verified.revision;
     const state = candidate ?? ((verified.legacy ?? hasLegacyState()) ? legacyState() : verified.state);
     if (
-        fields.some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key]))) {
+        [...fields,...optional].some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key]))) {
       throw Error("Migration verification failed. Original retained.");
     }
     await new Promise<void>((resolve, reject) => {

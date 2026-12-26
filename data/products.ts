@@ -216,5 +216,24 @@ export const products: Product[] = productSeeds.map(({ demoPrice, ...product }) 
   priceAtomic: parseAmountToAtomic(demoPrice),
   origin: { kind: "CURATED", label: "Fitimart curated catalogue" },
 }));
+const editions = [
+ ["tidal-atlas","Tidal Atlas","潮汐图谱","ARTWORK","A coastal print in layers of pine, mist and ochre. Each ridge follows a different tide line.","松绿、雾白与赭石叠印的海岸。每一道山脊都沿着不同的潮线延伸。","Landscape print",86],
+ ["night-train","The Midnight Railway","午夜列车","EXPERIENCE","Board a sleeper that stops only at abandoned observatories. The last carriage is a telescope.","搭上一列只停靠废弃天文台的夜车。最后一节车厢是一架望远镜。","Imagined journey",124],
+ ["memory-garden","A Garden of Memory","记忆花园","CONCEPT","A garden where each path is a memory. Returning to an old path makes it bloom again.","每条小路都是一段记忆，重访时花朵就会重新开放。","Speculative design",42],
+ ["field-notes","Notes on Quiet Cities","静城手记","ARTICLE","Before the shops open, delivery bikes sketch a second street map. Listen at the corner and the rhythm of the city becomes audible.","店铺开门之前，送货单车勾勒出另一幅街道图。在拐角处停一停，就能听见城市的节拍。","Micro essay",6],
+ ["lunar-library","Lunar Library","月面图书馆","FICTION","On the far side of the Moon a library lends shadows. Returns are due at the next eclipse.","月球背面的图书馆出借影子，归还期限是下一次月食。","Flash fiction",37],
+ ["seed-vault","Open Seed Vault","开放种子库","PUBLIC_GOOD","An imagined commons for preserving local plant varieties and the stories of their keepers. No donation is made.","虚构的公共种子库，保存地方品种与守护者的故事。模拟购买不产生捐款。","Commons proposal",19],
+ ["price-study","An Experiment in Choice","选择实验","RESEARCH","A study design for comparing identical catalogs under fixed and uniform prices. The outcome is the set of selected items.","在原价与统一价格下比较同一目录的研究设计，观测结果为所选商品集合。","Research design",12],
+ ["open-studio","Fitimart Studio","开放工作室","PROJECT","An open source static marketplace with a local simulation engine. Inspect its implementation on GitHub.","带有本地模拟引擎的开源静态商城，可在 GitHub 查看实现。","Open source",0],
+ ["paper-sun","Paper Sun","纸太阳","GENERIC","A small virtual keepsake for the longest day of the year.","一件为一年中最长的白昼而作的虚拟纪念品。","Digital keepsake",8],
+] as const;
+const originals: Product[] = editions.map(([id,name,titleZh,type,description,descriptionZh,medium,price])=>({
+ id,slug:id,name,type,status:"NOW",provider:"Fitimart Editions",description,tagline:description,
+ edition:{titleZh,descriptionZh,medium},tags:["editions",type.toLowerCase(),titleZh],icon:"pen",capabilities:[],
+ priceAtomic:parseAmountToAtomic(price),availability:"AVAILABLE",verified:false,popularity:0,watchers:0,supporters:0,
+ relatedProductIds:[],relatedConceptIds:[],createdAt:"2026-12-26",origin:{kind:"CURATED",label:"Fitimart Editions"},
+ documentationUrl:id==="open-studio"?"https://github.com/styayur/fitimart":undefined,
+}));
+products.unshift(...originals);
 export const productMap = new Map(products.map((product) => [product.id, product]));
 export const productSlugMap = new Map(products.map((product) => [product.slug, product]));
