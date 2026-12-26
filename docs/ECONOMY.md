@@ -9,7 +9,7 @@ New wallets use one of two modes:
 - **Random (default):** an integer USD amount between `1,000,000` and `1,000,000,000,000` inclusive.
 - **Fixed:** the user-configured initial credit.
 
-Random mode is log-uniform:
+In Settings, save optional inclusive bounds (`randomMinUsd` and `randomMaxUsd`) as whole-dollar strings between 1 and 1,000,000,000,000. Equal endpoints select that amount. Missing fields retain the defaults. Only a confirmed reset applies a new draw to the active wallet. The log-uniform default before whole-dollar rounding follows this distribution.
 
 ```text
 P(amount <= x) = log(x / 1,000,000) / log(1,000,000,000,000 / 1,000,000)
@@ -67,7 +67,7 @@ Changing the currency code, label, precision, or pattern is display-only. It doe
 
 ## Initial wealth and reset behavior
 
-- Switching modes or editing fixed initial credit changes the value used by a future new wallet.
+- Switching modes or editing initial credit changes the next explicit reset. A new browser profile has its own defaults.
 - Editing settings does not overwrite an existing wallet.
 - **Reset wallet to initial wealth** is a separate explicit action.
 - In random mode, reset draws a new log-uniform amount.

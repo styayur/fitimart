@@ -12,10 +12,10 @@ Turn articles from public feeds into a virtual storefront. Try checkout, inspect
 
 1. Open **Feeds** and subscribe to a public RSS, Atom, or JSON Feed.
 2. Review imported entries, provenance, source language, and optional machine translation.
-3. Add a curated or imported item to the bag and complete the simulated checkout.
+3. Choose **Buy now** on an unowned item outside the bag, or add several items to the bag and complete simulated checkout.
 4. Inspect the exact receipt, collection, wallet activities, language preference, and economy settings.
 
-A fresh wallet starts with a **random simulated balance between 1,000,000 and 1,000,000,000,000 USD**, drawn once with a log-uniform distribution so every wealth order of magnitude is equally likely. The amount is persisted as an exact integer in six-decimal atomic units and is never re-drawn by refresh, language change, or upgrade. Settings can switch to a fixed initial credit; existing wallets, orders, favorites, transactions, and custom settings are preserved. Resetting the current wallet is an explicit, recorded action that stores the previous and new balance.
+A fresh wallet starts with a **random simulated balance between 1,000,000 and 1,000,000,000,000 USD**, drawn once with a log-uniform distribution so every wealth order of magnitude is equally likely. The amount is persisted as an exact integer in six-decimal atomic units and is never re-drawn by refresh, language change, or upgrade. Settings supports a fixed credit or a custom whole-dollar range. Save the range before resetting. Changing the settings alone preserves the current balance. Resetting the current wallet is an explicit, recorded action that stores the previous and new balance.
 
 ## Simulation boundary
 
@@ -86,13 +86,15 @@ npm start
 
 The Pages workflow deploys on a push to `main`. Production URL: <https://styayur.github.io/fitimart/>.
 
+See the [change history](CHANGELOG.md) for released versions.
+
 ## Architecture
 
 Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [proxy/provider notes](docs/PROXY-PROVIDERS.md), [translation notes](docs/TRANSLATION.md), [currency specification](docs/ECONOMY.md), and [migration report](docs/MIGRATION.md).
 
 ## Data, privacy, and migration
 
-- Active state uses `fitimart-marketplace-v2`.
+- Active state uses IndexedDB `fitimart.market`. Earlier `fitimart-marketplace-v2` data remains a migration source.
 - Legacy `mini-market-demo-v1` data is read and migrated without resetting balances, orders, favorites, watched concepts, collections, created concepts, or backings.
 - Raw feed responses are cached in IndexedDB; the source build keeps subscriptions and market data in a separate [IndexedDB database](docs/STORAGE.md).
 - Feed URL validation blocks credentials, non-HTTP(S) schemes, localhost, private, and internal address literals.
@@ -105,7 +107,7 @@ Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [
 - Public proxies and MyMemory have no uptime, latency, quota, or language-coverage guarantee.
 - Browser-side DNS rebinding cannot be fully solved by URL validation alone; do not subscribe to private endpoints.
 - Feed refresh only runs on demand or while an app tab is visible.
-- Feed refresh parses up to 200 items per response and retains previously imported items; source-side truncation is reported in the refresh status.
+- Refresh imports up to 200 distinct entries by default and keeps earlier items. Health details separate local limits from publisher pagination.
 - Interface localization currently ships English and Simplified Chinese; optional content translation depends on MyMemory coverage.
 - Cross-tab state synchronization uses BroadcastChannel where available; there is no backend settlement authority or real entitlement delivery.
 - Live acceptance results are point-in-time observations, not service commitments.

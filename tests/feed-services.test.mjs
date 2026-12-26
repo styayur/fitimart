@@ -298,6 +298,7 @@ test("restricted literals, partial responses, oversized streams and timeouts fai
     ["MALFORMED_CONTENT",async()=>new Response("part",{status:206})],
     ["OVERSIZED",async()=>new Response("long response")],
     ["HTTP_ERROR",async()=>new Response(null,{status:403})],
+    ["CORS",async()=>{throw new TypeError("net::ERR_NAME_NOT_RESOLVED");}],
     ["TIMEOUT",(_,init)=>new Promise((_,reject)=>init.signal.addEventListener("abort",()=>reject(Error("timeout"))))],
   ]) {
     const service = new ProxyService({cache:new MemoryFeedCache(),proxySettings:{enabledAdapterIds:["direct"]},maxBytes:5,timeoutMs:20,fetchImpl});

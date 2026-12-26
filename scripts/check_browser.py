@@ -109,9 +109,9 @@ def wait_read(page, predicate, timeout=30000):
 def main():
     output = ROOT / "work/dependency-browser"
     output.mkdir(parents=True, exist_ok=True)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT / "out")))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=os.environ.get("FITIMART_EXPORT", str(ROOT / "out"))))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    origin = f"http://127.0.0.1:{server.server_port}"
+    origin = f"http://127.0.0.1:{server.server_port}" + os.environ.get("FITIMART_SUBPATH", "").rstrip("/")
     browser_name = os.environ.get("FITIMART_BROWSER", "chromium").strip().lower()
     if browser_name not in ("chromium", "firefox", "webkit"):
         raise SystemExit(f"Unsupported FITIMART_BROWSER {browser_name!r}; expected chromium, firefox or webkit.")

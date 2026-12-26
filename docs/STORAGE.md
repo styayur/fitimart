@@ -8,6 +8,10 @@ Language preference remains under fitimart-language. Raw feed and translation ca
 
 Use Settings to export the complete v2 market before reset or downgrade. Import in a fresh profile and compare balance, orders and sources. Derived caches are separate. Reset replaces active state and retains migration sources. Older builds see only the old snapshot and may lack quota for a newer export. Do not clear the shared origin. Names are collision guards only. Origin-wide estimates cannot reserve room and an automatic persist request would cover sibling apps. Keep a file backup.
 
+## Assurance verification
+
+Run `node scripts/check_storage.cjs` from a full checkout with the five historical release tags available. Set `PLAYWRIGHT_CORE` to the Playwright driver package directory as shown in [CI](../.github/workflows/ci.yml). This loads the historical modules directly in isolated contexts and exercises real IndexedDB commits, interruptions, stale revisions and exports. Use `python scripts/check_assurance.py out` after the root build to exercise the settings and checkout interfaces.
+
 ## Evidence
 
 Run npm test, npm run typecheck, npm run lint, npm run build and python scripts/check_browser.py with Playwright. Browser tests cover stale and repeated checkout, rollback after injected quota failure, a v1 wallet and historical receipts. Use an empty profile for measurements. Windows Chromium 1260, performance.now, one run in ms, synthetic feedItems with id and 500 ASCII title characters, 33-digit balance. Original JSON stringify/set and get/parse versus first read including migration, favorite-only transaction and reopen. Full state and export/import matched.
@@ -21,7 +25,7 @@ The old startup was a synchronous read. Reopen includes a database connection an
 
 ## Alpha.3 qualification
 
-The migration transaction stores an object revision containing the prepared UUID. A fresh transaction must read and match every field before the UUID is made active as a string. Restart repeats verification under a Web Lock. A different original or a damaged candidate stops activation. Preserve the profile and original export if this happens. Already active revisions remain valid. Before upgrading or downgrading, export the complete marketplace JSON from Settings and keep a copy. A previous v2 reader may import compatible v2 JSON. The v1 demo cannot represent all receipts or exact amounts. Avoid opening older clients during migration. Later edits to a legacy key do not replace active records.
+The migration transaction stores an object revision containing the prepared UUID. A fresh transaction must read and match every field before the UUID is made active as a string. Restart repeats verification. A serialized IndexedDB write checks for an existing revision before drawing a balance, including in browsers without Web Locks. The preparation marker identifies whether a legacy source must match. A different original or a damaged candidate stops activation. Preserve the profile and original export if this happens. Already active revisions remain valid. Before upgrading or downgrading, export the complete marketplace JSON from Settings and keep a copy. A previous v2 reader may import compatible v2 JSON. The v1 demo cannot represent all receipts or exact amounts. Avoid opening older clients during migration. Later edits to a legacy key do not replace active records.
 
 In Chromium, two writers attempted a synthetic RSS update and checkout from the same revision. One commit won. Reloading the losing writer and retrying retained both exactly once. Reusing the order ID was rejected. A separate UI test aborts at the orders field after the wallet write, reloads and submits once. The 33-digit balance assertion uses integer arithmetic.
 

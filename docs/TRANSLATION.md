@@ -25,7 +25,7 @@ Content translation is optional and independent of interface translation.
 - Optional automatic translation exists (`showMachineTranslations`, off by default). When enabled, content shown on a page is translated as it is displayed; requests are still deduplicated, cached, and rate-limited, and failures stay silent while the original text remains on screen.
 - Original content is always retained.
 - Successful translations are cached in IndexedDB.
-- Identical in-flight requests for the same text and language pair are coalesced into one provider call, and at most 2 provider requests run concurrently; longer text is split into ≤450-character word-boundary chunks.
+Text is split into at most ten chunks of up to 450 characters. Word boundaries are preferred when the full text still fits.
 - Text longer than 4,500 characters is refused with a clear message instead of being silently truncated.
 - A failure or unsupported pair shows the original text and a non-blocking error.
 - Per-item controls allow switching back to the original.

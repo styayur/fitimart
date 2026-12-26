@@ -39,7 +39,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def first_load_bytes(out_dir: Path, page: str):
+def first_load_bytes(out_dir: Path, page: str, prefix: str = ""):
     html_path = out_dir / (page.strip("/") or "index") / "index.html"
     if not html_path.exists():
         html_path = out_dir / "index.html"
@@ -47,7 +47,8 @@ def first_load_bytes(out_dir: Path, page: str):
     js = css = 0
     import re
     for match in re.finditer(r'(?:src|href)="(/[^"]+\.(?:js|css))"', html):
-        asset = out_dir / match.group(1).lstrip("/")
+        asset = out_dir / match.group(1).removeprefix(prefix).lstrip("/")
+        assert asset.is_file(), asset
         if asset.exists():
             size = asset.stat().st_size
             if match.group(1).endswith(".js"):
@@ -65,7 +66,11 @@ def main():
         sys.exit(2)
     total = sum(f.stat().st_size for f in out_dir.rglob("*") if f.is_file())
     result = {"label": label, "outDir": str(out_dir), "totalBytes": total, "pages": {}}
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(out_dir)))
+    prefix = "/fitimart" if "/fitimart/_next/" in (out_dir / "index.html").read_text(encoding="utf8") else ""
+    root = out_dir.parent if prefix else out_dir
+    if prefix and out_dir.name != "fitimart":
+        raise ValueError("Mount a Pages build inside a directory named fitimart.")
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(root)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_port}"
     with sync_playwright() as p:
@@ -84,7 +89,8 @@ def main():
 
                 context.route("**/*", route)
                 measured = context.new_page()
-                measured.goto(origin + page, wait_until="load")
+                measured.goto(origin + prefix + page, wait_until="load")
+                measured.locator("h1").first.wait_for()
                 measured.wait_for_timeout(1200)
                 samples.append(measured.evaluate(TIMINGS))
                 context.close()
@@ -93,7 +99,7 @@ def main():
                 values = [s[key] for s in samples if s[key] is not None]
                 medians[key] = statistics.median(values) if values else None
             result["pages"][page] = {
-                "firstLoad": first_load_bytes(out_dir, page),
+                "firstLoad": first_load_bytes(out_dir, page, prefix),
                 "medianMs": medians,
                 "samples": samples,
             }

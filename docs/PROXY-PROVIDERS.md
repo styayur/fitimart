@@ -54,6 +54,8 @@ https://proxy.example/fetch?url={url}
 
 `{url}` is replaced with `encodeURIComponent(targetUrl)`. The configuration is saved locally and identified as unverified. A custom proxy still receives public feed URLs and responses.
 
+The browser rejects automatic redirects on feed and discovery requests. Enter the final public URL when possible. Independent proxies control their own upstream resolution and redirects. A failed direct request may disclose the public URL to enabled adapters.
+
 ## Privacy checklist
 
 - Subscribe only to public content.
