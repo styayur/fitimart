@@ -34,8 +34,16 @@ export function isPrivateIpv4(hostname: string): boolean {
 
 export function isPrivateIpv6(hostname: string): boolean {
   const value = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!value.includes(":")) return false;
   if (value === "::" || value === "::1") return true;
   if (value.startsWith("fc") || value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") || value.startsWith("fea") || value.startsWith("feb")) return true;
+  if (value.startsWith("ff") || value.startsWith("fec") || value.startsWith("fed") || value.startsWith("fee") || value.startsWith("fef")) return true;
+  // URL serializes mapped IPv4 as two hexadecimal words.
+  const mapped = /^(?:::ffff:|::|64:ff9b::)([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(value);
+  if (mapped) {
+    const hi = parseInt(mapped[1], 16), lo = parseInt(mapped[2], 16);
+    return isPrivateIpv4([hi >> 8, hi & 255, lo >> 8, lo & 255].join("."));
+  }
   if (value.startsWith("::ffff:")) return isPrivateIpv4(value.slice(7));
   return false;
 }
@@ -56,6 +64,8 @@ export function assertSafeFeedUrl(input: string): URL {
   const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
   if (
     !hostname ||
+    (!hostname.includes(".") && !hostname.includes(":")) ||
+    hostname === "home.arpa" ||
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||
     hostname.endsWith(".local") ||
@@ -87,10 +97,7 @@ export function safeHttpUrl(input: string | undefined, base?: string): string | 
   if (!input) return undefined;
   try {
     const url = new URL(input.trim(), base);
-    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return undefined;
-    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
-    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal") || isPrivateIpv4(hostname) || isPrivateIpv6(hostname)) return undefined;
-    return url.toString();
+    return assertSafeFeedUrl(url.toString()).toString();
   } catch {
     return undefined;
   }

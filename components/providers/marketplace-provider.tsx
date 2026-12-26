@@ -346,9 +346,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const importData = async (raw: string): Promise<ActionResult> => {
     const result = importMarketplaceData(raw);
-    const fatal = result.warnings.some((warning) => warning.includes("not valid JSON") || warning.includes("Could not parse"));
+    const fatal = result.warnings.length > 0;
     if (fatal) return { ok: false, message: copy("That file could not be imported.", "无法导入该文件。") };
+    if (state !== stateRef.current || settlementLockRef.current) return { ok: false, message: copy("Market changed. Retry import.", "市场已变化，请重试导入。") };
+    if (!window.confirm(copy("Replace local data with this backup, including its feed URLs, proxies and automatic translation settings?", "确定用此备份替换本地数据，并应用其中的订阅地址、代理和自动翻译设置吗？"))) return { ok: false, message: copy("Import cancelled.", "已取消导入。") };
     if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
+    setPreference(result.state.languagePreference);
     notify(
       result.warnings.length
         ? copy("Marketplace data imported with migration notes.", "市场数据已导入，并包含迁移提示。")

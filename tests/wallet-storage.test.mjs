@@ -134,3 +134,42 @@ test("random initial wealth is deterministic for a fixed source and lands on the
   const high = BigInt(randomInitialCreditAtomic(() => 0.999999));
   assert.ok(high > BigInt(900_000_000_000) && high <= BigInt(MAX_RANDOM_INITIAL_CREDIT), high.toString());
 });
+
+test("reset converts whole USD once, records the absolute BigInt delta and honors inclusive custom bounds", () => {
+  const state = createInitialMarketplaceState();
+  state.wallet.balanceAtomic = "25000000";
+  for (const [draw, amount] of [[0, "1000000"], [0.5, "1000000000"], [1 - Number.EPSILON, "1000000000000"]]) {
+    const reset = resetWalletToInitial(state, "now", () => draw);
+    assert.equal(reset.wallet.balanceAtomic, parseAmountToAtomic(amount));
+    assert.equal(reset.transactions[0].amountAtomic, String(BigInt(reset.wallet.balanceAtomic) - 25000000n));
+  }
+  const service = new WalletService();
+  for (const [min, max] of [["0","1"],["5","4"],["a","4"],["1","1000000000001"],["1.5","3"],["1","9".repeat(200)]]) {
+    const settings = { ...state.economy, randomMinUsd: min, randomMaxUsd: max };
+    assert.equal(service.saveEconomySettings(state, settings).ok, false);
+    assert.throws(() => randomInitialCreditAtomic(() => 0.5, settings));
+  }
+  for (const [min,max,expected] of [["10","1000","100"],["17","17","17"]]) {
+    const saved = service.saveEconomySettings(state, { ...state.economy, randomMinUsd:min, randomMaxUsd:max });
+    assert.equal(saved.state.wallet.balanceAtomic, "25000000");
+    const reset = resetWalletToInitial(importMarketplaceData(JSON.stringify(saved.state)).state, "now", () => 0.5);
+    assert.equal(reset.wallet.balanceAtomic, parseAmountToAtomic(expected));
+  }
+});
+
+test("pre-random v2 preserves exact settings, damaged and untrusted records cannot be restored", () => {
+  const state = createInitialMarketplaceState();
+  delete state.economy.initialWealthMode;
+  state.wallet.balanceAtomic = "543212345678";
+  const restored = importMarketplaceData(JSON.stringify(exportMarketplaceData(state)));
+  assert.deepEqual(restored.warnings, []);
+  assert.equal(restored.state.economy.initialWealthMode, "fixed");
+  assert.deepEqual(restored.state.wallet, state.wallet);
+  for (const bad of [{credits:-1}, {credits:"bad"}, {credits:1,orders:[{}]}, {...state, feedItems:[{title:1}]},
+    {...state,orders:[{totalAtomic:"1",items:[{unitPriceAtomic:"bad"}]}]},
+    {...state,proxySettings:{enabledAdapterIds:["custom"],customAdapter:{enabled:true,label:"test",template:"https://localhost/{url}"}}},
+    {...state,cartQuantities:{x:-2}}, {...state, walletAdjustments:[{}]}]) {
+    assert.ok(importMarketplaceData(JSON.stringify(bad)).warnings.length);
+  }
+  for (const value of ["1,23","1,2,3","3a4","1.2,3"]) assert.throws(() => parseAmountToAtomic(value));
+});
