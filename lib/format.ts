@@ -1,6 +1,12 @@
 import type { AtomicAmount, EconomySettings } from "@/types/economy";
 import { ATOMIC_FACTOR, formatAtomicMoney } from "./money.ts";
 
+/** Keep all significant atomic digits in receipts and explicit balance readouts. */
+export function formatExactMoney(value: AtomicAmount, economy: Parameters<typeof formatAtomicMoney>[1], language: "en" | "zh") {
+  const digits = (BigInt(value) % ATOMIC_FACTOR).toString().padStart(6, "0").replace(/0+$/, "").length;
+  return formatAtomicMoney(value, economy, { precision: Math.max(digits, economy.displayPrecision), locale: language });
+}
+
 export function formatMoney(
   value: AtomicAmount,
   economy: EconomySettings,

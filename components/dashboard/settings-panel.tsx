@@ -6,7 +6,7 @@ import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { formatMoney } from "@/lib/format";
 import { loadMotionPrefs, saveMotionPrefs, type MotionPrefs } from "@/lib/motion-prefs";
-import { atomicToDecimalString, parseAmountToAtomic } from "@/lib/money";
+import { atomicToDecimalString, parseAmountToAtomic, MIN_RANDOM_INITIAL_CREDIT, MAX_RANDOM_INITIAL_CREDIT, validRandomRange } from "@/lib/money";
 import { APP_VERSION } from "@/lib/version";
 import { translationService } from "@/lib/translation/translation-service";
 import type { CurrencyKind, EconomySettings, InitialWealthMode } from "@/types/economy";
@@ -16,6 +16,17 @@ function majorAmountForInput(atomic: string) {
 }
 
 export function SettingsPanel() {
+  const { economy, hydrated } = useMarketplace();
+  const { language } = useLanguage();
+  return (
+    <>
+      {hydrated && <SettingsForm key={JSON.stringify(economy)} />}
+      <p className="form-hint settings-version">{language === "zh" ? "版本" : "Version"} {APP_VERSION}</p>
+    </>
+  );
+}
+
+function SettingsForm() {
   const {
     balanceAtomic,
     economy,
@@ -38,6 +49,8 @@ export function SettingsPanel() {
   const c = (en: string, zh: string) => (language === "zh" ? zh : en);
   const [initialWealthMode, setInitialWealthMode] = useState<InitialWealthMode>(economy.initialWealthMode);
   const [initialCredit, setInitialCredit] = useState(majorAmountForInput(economy.initialCreditAtomic));
+  const [randomMinUsd, setRandomMin] = useState(economy.randomMinUsd ?? MIN_RANDOM_INITIAL_CREDIT);
+  const [randomMaxUsd, setRandomMax] = useState(economy.randomMaxUsd ?? MAX_RANDOM_INITIAL_CREDIT);
   const [currencyKind, setCurrencyKind] = useState<CurrencyKind>(economy.currencyKind);
   const [currencyCode, setCurrencyCode] = useState(economy.currencyCode);
   const [currencyLabel, setCurrencyLabel] = useState(economy.currencyLabel);
@@ -56,7 +69,14 @@ export function SettingsPanel() {
 
   const saveEconomy = async () => {
     try {
+      const range = initialWealthMode === "random" ? { randomMinUsd, randomMaxUsd }
+        : { randomMinUsd: economy.randomMinUsd, randomMaxUsd: economy.randomMaxUsd };
+      if (!validRandomRange(range)) {
+        showMessage(c("Use whole USD from 1 to 1,000,000,000,000. Minimum cannot exceed maximum.", "请输入 1 至 1,000,000,000,000 之间的整数美元，下限不能超过上限。"), "error");
+        return;
+      }
       const settings: EconomySettings = {
+        ...range,
         initialWealthMode,
         initialCreditAtomic: initialWealthMode === "fixed" ? parseAmountToAtomic(initialCredit) : economy.initialCreditAtomic,
         currencyKind,
@@ -111,6 +131,10 @@ export function SettingsPanel() {
         <p>{t("settings.economyDescription")}</p>
         <div className="settings-fields">
           <label className="form-field"><span>{t("settings.initialWealthMode")}</span><select className="form-select" value={initialWealthMode} onChange={(event) => setInitialWealthMode(event.target.value as InitialWealthMode)}><option value="random">{t("settings.initialWealthRandom")}</option><option value="fixed">{t("settings.initialWealthFixed")}</option></select><span className="form-hint">{t("settings.initialWealthHint")}</span></label>
+          {initialWealthMode === "random" && <div className="settings-field-row">
+            <label className="form-field"><span>{c("Minimum USD", "最低美元金额")}</span><input className="form-input" inputMode="numeric" value={randomMinUsd} onChange={event => setRandomMin(event.target.value.trim())} /></label>
+            <label className="form-field"><span>{c("Maximum USD", "最高美元金额")}</span><input className="form-input" inputMode="numeric" value={randomMaxUsd} onChange={event => setRandomMax(event.target.value.trim())} /></label>
+          </div>}
           {initialWealthMode === "fixed" && <label className="form-field"><span>{t("settings.initialCredit")}</span><input className="form-input" inputMode="decimal" value={initialCredit} onChange={(event) => setInitialCredit(event.target.value)} /><span className="form-hint">{t("settings.initialCreditHint")}</span></label>}
           <label className="form-field"><span>{t("settings.currencyKind")}</span><select className="form-select" value={currencyKind} onChange={(event) => { const value = event.target.value as CurrencyKind; setCurrencyKind(value); if (value === "ISO" && currencyCode.length !== 3) setCurrencyCode("USD"); }}><option value="ISO">{t("settings.isoCurrency")}</option><option value="CUSTOM">{t("settings.customCurrency")}</option></select></label>
           <div className="settings-field-row">
@@ -125,7 +149,7 @@ export function SettingsPanel() {
         {message && <p className={`settings-message settings-message-${messageKind}`} role="status">{message}</p>}
         <div className="settings-actions">
           <button className="button button-primary" type="button" onClick={saveEconomy}>{t("settings.saveEconomy")}</button>
-          <button className="button" type="button" onClick={async () => { if (window.confirm(t("settings.resetWalletHint"))) { const result = await resetWallet(); showMessage(result.message); } }}><RotateCcw size={14} /> {t("settings.resetWallet")}</button>
+          <button className="button" type="button" onClick={async () => { if (window.confirm(economy.initialWealthMode === "random" ? t("settings.resetWalletRandomHint") : t("settings.resetWalletHint"))) { const result = await resetWallet(); showMessage(result.message, result.ok ? "success" : "error"); } }}><RotateCcw size={14} /> {t("settings.resetWallet")}</button>
         </div>
         <p className="form-hint">{initialWealthMode === "random" ? t("settings.resetWalletRandomHint") : t("settings.resetWalletHint")}</p>
       </section>
@@ -181,8 +205,6 @@ export function SettingsPanel() {
         </div>
         {migrationWarnings.length > 0 && <div className="migration-warning"><strong>{t("settings.migrationWarnings")}</strong><ul>{migrationWarnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div>}
       </section>
-
-      <p className="form-hint settings-version">{c("Version", "版本")} {APP_VERSION}</p>
     </div>
   );
 }

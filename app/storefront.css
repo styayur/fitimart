@@ -931,6 +931,10 @@ h3 {
   flex-direction: column;
   gap: 6px;
 }
+/* Publisher titles and URLs can contain long unbroken tokens. */
+.page-main, .command-item {
+  overflow-wrap: anywhere;
+}
 .compact-row {
   display: flex;
   align-items: center;

@@ -8,6 +8,9 @@ export interface EconomySettings {
   initialWealthMode: InitialWealthMode;
   /** Fixed virtual credit applied in fixed mode, or the pinned migrated amount when mode is random. Stored as atomic units. */
   initialCreditAtomic: AtomicAmount;
+  /** Optional inclusive bounds in whole USD, absent in older v2 wallets. */
+  randomMinUsd?: string;
+  randomMaxUsd?: string;
   currencyCode: string;
   currencyLabel: string;
   currencyKind: CurrencyKind;

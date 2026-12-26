@@ -64,6 +64,7 @@ export interface ProxyFetchResult {
   cachedAt?: string;
   validators?: FeedValidators;
   fetchedAt: string;
+  liveFailure?: FeedServiceError;
   attempts: Array<{ proxyId: ProxyAdapterId; ok: boolean; code?: string; message?: string }>;
 }
 
@@ -88,7 +89,7 @@ type AttemptResult =
 function parseRetryAfter(value: string | null): number | undefined {
   if (!value) return undefined;
   const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 86_400_000);
   const date = Date.parse(value);
   return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
@@ -141,7 +142,7 @@ function customAdapter(settings: ProxySettings): ProxyAdapter | undefined {
   if (!template.includes("{url}")) return undefined;
   try {
     const probe = template.replaceAll("{url}", "https%3A%2F%2Fexample.com%2Ffeed.xml");
-    if (!probe.startsWith("https://")) return undefined;
+    if (assertSafeFeedUrl(probe).protocol !== "https:") return undefined;
     return {
       id: "custom",
       label: settings.customAdapter.label || "Custom proxy",
@@ -202,13 +203,14 @@ export class ProxyService {
         headers,
         signal: controller.signal,
         credentials: "omit",
-        redirect: "follow",
+        redirect: "error",
         referrerPolicy: "no-referrer",
       });
       if (response.status === 304 && call.conditional) {
         return { notModified: true };
       }
       if (!response.ok) throw httpError(response);
+      if (response.status === 206) throw new FeedServiceError("MALFORMED_CONTENT", "Incomplete feed response.");
       const body = await readWithLimit(response, maxBytes);
       const contentType = response.headers.get("content-type") ?? undefined;
       const corsError = response.headers.get("x-cors-error");
@@ -287,10 +289,18 @@ export class ProxyService {
 
     for (const adapter of this.adapters()) {
       try {
-        const conditional = adapter.id === "direct" && cachedValidators
+        const conditional = adapter.id === "direct" && cachedValidators?.source === "DIRECT" && (cachedValidators.etag || cachedValidators.lastModified)
           ? { etag: cachedValidators.etag, lastModified: cachedValidators.lastModified }
           : undefined;
-        const result = await this.attempt(adapter, target, timeoutMs, maxBytes, { ...call, conditional });
+        let result: AttemptResult;
+        try {
+          result = await this.attempt(adapter, target, timeoutMs, maxBytes, { ...call, conditional });
+        } catch (error) {
+          if (!conditional || !(error instanceof FeedServiceError) ||
+              !(error.code === "CORS" || [400, 403, 412].includes(error.status ?? 0))) throw error;
+          attempts.push({ proxyId: adapter.id, ok: false, code: error.code, message: error.message });
+          result = await this.attempt(adapter, target, timeoutMs, maxBytes, call);
+        }
         if ("notModified" in result) {
           if (!cachedValidators) {
             throw new FeedServiceError("HTTP_ERROR", "The feed reported 304 but no cached copy exists locally.", { status: 304 });
@@ -341,6 +351,7 @@ export class ProxyService {
         attempts.push({ proxyId: cached.proxyId ?? "direct", ok: true, message: "Recovered from local cache" });
         return {
           body: cached.body,
+          liveFailure: lastError,
           contentType: cached.contentType,
           proxyId: cached.proxyId ?? "direct",
           fromCache: true,

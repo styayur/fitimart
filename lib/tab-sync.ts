@@ -13,7 +13,12 @@ export class TabSync {
 
   constructor() {
     if (typeof BroadcastChannel !== "undefined") {
-      this.channel = new BroadcastChannel(CHANNEL_NAME);
+      try {
+        this.channel = new BroadcastChannel(CHANNEL_NAME);
+      } catch {
+        // Revision checks in IndexedDB still protect writes.
+        return;
+      }
       this.channel.onmessage = (event: MessageEvent<TabSyncMessage>) => {
         const message = event.data;
         if (message?.type === "state-changed") {
@@ -28,11 +33,12 @@ export class TabSync {
   }
 
   broadcast(revision: string): void {
-    this.channel?.postMessage({
-      type: "state-changed",
-      revision,
-      at: new Date().toISOString(),
-    } satisfies TabSyncMessage);
+    try {
+      this.channel?.postMessage({ type: "state-changed", revision, at: new Date().toISOString() } satisfies TabSyncMessage);
+    } catch {
+      // A notification failure cannot undo a committed order.
+      this.channel = null;
+    }
   }
 
   onStateChange(listener: (message: TabSyncMessage) => void): () => void {

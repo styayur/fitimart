@@ -59,7 +59,7 @@ Raw feed responses and translation cache entries live in IndexedDB. The market d
 
 ## Purchase transaction
 
-1. The checkout button is disabled until the simulation notice is accepted and the exact atomic total is covered.
+1. Buy now asks for explicit simulation consent and settles one unowned item outside the bag. The checkout button is disabled until the simulation notice is accepted and the exact atomic total is covered.
 2. `settleOrder` recomputes the total from catalog prices and quantities.
 3. A synchronous provider lock rejects an overlapping settlement attempt.
 4. The provider commits the new wallet, order, transactions, library, and empty bag in one read/write transaction after checking the current revision.
@@ -74,7 +74,7 @@ The settlement lock is scoped to one browser tab. Cross-tab state synchronizatio
 - Due feeds are checked at most two at a time while an app tab is visible.
 - The browser checks every minute; a feed's configured interval is at least 15 minutes.
 - No refresh runs while the browser is closed.
-- Each refresh parses up to 200 items (ceiling 500); source-side truncation is reported in the refresh status.
+- Each refresh imports up to 200 distinct items by default (ceiling 500). Health details separate local limits from publisher pagination.
 - Failures use exponential backoff and remain visible in the feed status.
 - Cached content is attempted when live providers fail.
 

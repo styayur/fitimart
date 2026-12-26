@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # originally v7, v7.2.0
         with:
           node-version: 24
@@ -41,8 +44,15 @@ jobs:
         run: |
           python -m pip install -r scripts/requirements-browser.txt
           python -m playwright install --with-deps chromium firefox webkit
+      - name: Verify historical wallets and concurrent IndexedDB writes
+        run: |
+          mkdir -p work/dependency-browser
+          export PLAYWRIGHT_CORE="$(python -c 'from pathlib import Path; import playwright; print(Path(playwright.__file__).parent / "driver" / "package")')"
+          node scripts/check_storage.cjs > work/dependency-browser/storage.json
       - name: Offline browser acceptance and legacy migration (Chromium)
         run: python scripts/check_browser.py
+      - name: Verify purchase, archive navigation, restart and fresh-profile recovery
+        run: python scripts/check_assurance.py out --rounds 3
       - name: Offline browser acceptance (Firefox)
         env:
           FITIMART_BROWSER: firefox
@@ -62,12 +72,27 @@ jobs:
           STATUS=$?
           kill $SERVER_PID
           exit $STATUS
+      - name: Preserve the isolated root export for release qualification
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fitimart-preview
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
       - name: Static export under GitHub Pages subpath
         env:
           NEXT_PUBLIC_BASE_PATH: /fitimart
         run: npm run build
       - name: GitHub Pages subpath acceptance
         run: python tests/pages-subpath.spec.py
+      - name: Verify Pages package before tagging
+        run: |
+          archive="fitimart-v$(node -p 'require("./package.json").version')-pages.tar.gz"
+          tar -C out -czf "$archive" .
+          sha256sum "$archive" > "$archive.sha256"
+          python scripts/check_release.py "$archive" work/verified
+          cp work/verified/manifest.json work/dependency-browser/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
         if: always()
         with:
@@ -75,4 +100,5 @@ jobs:
           path: |
             work/dependency-browser/
             work/live-feeds/
+            work/assurance/ui/report.json
           if-no-files-found: warn

@@ -1,0 +1,423 @@
+{
+  "target": "b9081bf",
+  "head": "b9081bf59a95ba98a85674d2758118fb89daba2d",
+  "tags": {
+    "v0.2.0-alpha.1": "603df1f74e3e0153ba148591cb90b9f8b0ca80b6",
+    "v0.2.0-alpha.3": "ea70bcc1b86912d51d5cc7e1b9f5bf6c4d797fff",
+    "v0.2.0-alpha.4": "06aab9e7b51070fb4d9cbdce9003d56b5294803a",
+    "v0.2.0-beta.1": "dddbff2800c4e50d6b654c1cb8f75335f85cc15b",
+    "v0.2.0-beta.2": "017c242363dbce3d561cba568057eef51ad45f26"
+  },
+  "sha256": {
+    "lib/money.ts": "27a895ecd458dcde3de15a6ac95425193a2700e9b78bc46f5b02a1e232cf301e",
+    "lib/storage.ts": "e62ffaad13acdc558e822ddff2b516cb98e1f0a1311d6e7519dc42be09d73596",
+    "lib/commerce.ts": "3bf48859f39edcf25e8117c0da4cafd43099a95de304bd351bd86fc1c9ddb248",
+    "lib/services/wallet-service.ts": "d42934940d75ef9477de9283cf48396c77db5fa08dc90c1ea54089ecf062ca29",
+    "lib/feed/url.ts": "26378653630117bc7905d074c8cd5f860988ae6bd30c8d85a40238c4381b085f",
+    "lib/tab-sync.ts": "83f4b81a36013aec7a808bc688f4da060226928bc2a0ce7d887265e83228e215",
+    "lib/catalog-service.ts": "f52b64119e051f278844e98fac371746a64471f9e39d3204c81d3115fa30706b",
+    "lib/format.ts": "7d634d628b5bd1e039a7b201a8b8162deaaf0daf680147a255b6f26530f23cc5"
+  },
+  "engine": "firefox",
+  "node": "v24.24.0",
+  "tests": [
+    {
+      "name": "Complete order and receipt histories at 100 through 10000 entries",
+      "data": [
+        {
+          "count": 100,
+          "writeMs": 2,
+          "openMs": 47,
+          "exportMs": 0,
+          "importMs": 3,
+          "settleMs": 15,
+          "backupBytes": 48999,
+          "storageBytes": 73728
+        },
+        {
+          "count": 1000,
+          "writeMs": 24,
+          "openMs": 38,
+          "exportMs": 1,
+          "importMs": 8,
+          "settleMs": 18,
+          "backupBytes": 483701,
+          "storageBytes": 122880
+        },
+        {
+          "count": 5000,
+          "writeMs": 38,
+          "openMs": 61,
+          "exportMs": 10,
+          "importMs": 25,
+          "settleMs": 42,
+          "backupBytes": 2423701,
+          "storageBytes": 401337
+        },
+        {
+          "count": 10000,
+          "writeMs": 107,
+          "openMs": 149,
+          "exportMs": 20,
+          "importMs": 62,
+          "settleMs": 166,
+          "backupBytes": 4848703,
+          "storageBytes": 678878
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "C05 deterministic reset, inclusive bounds, fixed delta and custom ranges",
+      "data": {
+        "points": [
+          "1000000000000",
+          "10000000000000",
+          "100000000000000",
+          "1000000000000000",
+          "10000000000000000",
+          "100000000000000000",
+          "1000000000000000000"
+        ],
+        "fixedDelta": "975000000",
+        "bounds": [
+          "100000000",
+          "17000000",
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "pass": true
+    },
+    {
+      "name": "Grouped input validation",
+      "data": [
+        null,
+        null,
+        null,
+        null,
+        "1234123456",
+        "1234123456"
+      ],
+      "pass": true
+    },
+    {
+      "name": "Local storage and file import v0.2.0-alpha.1",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "mode": "fixed",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Local storage and file import v0.2.0-alpha.3",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "mode": "fixed",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "IndexedDB, receipt, export to fresh profile v0.2.0-alpha.3",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "orderCount": 1,
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Local storage and file import v0.2.0-alpha.4",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "mode": "random",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "IndexedDB, receipt, export to fresh profile v0.2.0-alpha.4",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "orderCount": 1,
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Local storage and file import v0.2.0-beta.1",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "mode": "random",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "IndexedDB, receipt, export to fresh profile v0.2.0-beta.1",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "orderCount": 1,
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Local storage and file import v0.2.0-beta.2",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "mode": "random",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "IndexedDB, receipt, export to fresh profile v0.2.0-beta.2",
+      "data": {
+        "balance": "999999999999999999999999999899998",
+        "orderCount": 1,
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Two tabs initialize and reopen, locks true",
+      "data": {
+        "draws": [
+          0,
+          1
+        ],
+        "balance": "1000000000000000"
+      },
+      "pass": true
+    },
+    {
+      "name": "Two tabs initialize and reopen, locks false",
+      "data": {
+        "draws": [
+          0,
+          1
+        ],
+        "balance": "1000000000000000"
+      },
+      "pass": true
+    },
+    {
+      "name": "Interrupted activation, legacy false",
+      "data": {
+        "error": "Injected interruption",
+        "draws": 1,
+        "same": true,
+        "balance": "1000000000000000",
+        "orders": 0,
+        "untouched": true
+      },
+      "pass": true
+    },
+    {
+      "name": "Interrupted activation, legacy true",
+      "data": {
+        "error": "Injected interruption",
+        "draws": 0,
+        "same": true,
+        "balance": "12345000000",
+        "orders": 1,
+        "untouched": true
+      },
+      "pass": true
+    },
+    {
+      "name": "TabSync construction and notification failures",
+      "data": [
+        false,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "name": "Order write quota failure after wallet, retry and stale purchase without BroadcastChannel",
+      "data": {
+        "rollback": {
+          "result": "Injected quota",
+          "writes": [
+            "wallet",
+            "cartQuantities",
+            "orders"
+          ],
+          "unchanged": true
+        },
+        "contention": [
+          "success",
+          "Market changed in another tab. Reload before trying again."
+        ],
+        "after": {
+          "balance": "999999999899999",
+          "orders": 1,
+          "tx": 1,
+          "cart": 0,
+          "replay": "duplicate"
+        }
+      },
+      "pass": true
+    },
+    {
+      "name": "Reject damaged v1, damaged receipt and broken feed item before commit",
+      "data": [
+        true,
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "name": "Archived item retained in the library has a usable monetary representation",
+      "data": "0",
+      "pass": true
+    },
+    {
+      "name": "Order vs reset on same revision; both serializations",
+      "data": [
+        {
+          "first": "order",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 1,
+          "balance": "699999"
+        },
+        {
+          "first": "reset",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 0,
+          "balance": "31622777000000"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "Order vs feed on same revision; both serializations",
+      "data": [
+        {
+          "first": "order",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 1,
+          "balance": "699999"
+        },
+        {
+          "first": "feed",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 0,
+          "balance": "800000"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "Order vs restore on same revision; both serializations",
+      "data": [
+        {
+          "first": "order",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 1,
+          "balance": "699999"
+        },
+        {
+          "first": "restore",
+          "conflict": "Market changed in another tab. Reload before trying again.",
+          "orders": 0,
+          "balance": "777777"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "Explicit transaction abort after wallet write preserves entire revision",
+      "data": {
+        "result": "Market changed in another tab. Reload before trying again.",
+        "untouched": true
+      },
+      "pass": true
+    },
+    {
+      "name": "Reject damaged v1 ledger and non-string monetary display fields",
+      "data": [
+        true,
+        true,
+        true
+      ],
+      "pass": true
+    },
+    {
+      "name": "Six-decimal deterministic initial wallet and log-uniform quantiles",
+      "data": {
+        "buckets": [
+          100,
+          100,
+          100,
+          100,
+          100,
+          100
+        ],
+        "totalDraws": 600
+      },
+      "pass": true
+    },
+    {
+      "name": "Refresh while checkout writes to IDB leaves either full ledger or original state",
+      "data": {
+        "committed": true,
+        "orders": 1,
+        "balance": "999999999899999"
+      },
+      "pass": true
+    },
+    {
+      "name": "Interrupted legacy migration refuses mismatching source and recovers with original",
+      "data": {
+        "stopped": true,
+        "blocked": true,
+        "balance": "71000000",
+        "draws": 0
+      },
+      "pass": true
+    },
+    {
+      "name": "Mini Market ledger and collection survive repeat opening, no draw",
+      "data": {
+        "same": true,
+        "draws": 0,
+        "balance": "12345123456",
+        "quantity": 2,
+        "favorite": "B",
+        "library": "C",
+        "watched": "D",
+        "mode": "fixed",
+        "order": "480000000",
+        "line": "240000000",
+        "tx": "480000000",
+        "topup": "5000000",
+        "backing": "100000000",
+        "total": "100000000"
+      },
+      "pass": true
+    },
+    {
+      "name": "Display-only edits keep initial credit, exact monetary values and order currency templates",
+      "data": {
+        "initial": "1000000000000000",
+        "balance": "1234567",
+        "display": "USD 1.234567",
+        "receipt": "USD 0.100001",
+        "whole": "480.00 USD",
+        "large": "USD 999,999,999,999,999,999,999,999,999.999999"
+      },
+      "pass": true
+    }
+  ],
+  "version": "155.0",
+  "passed": 30,
+  "total": 30
+}

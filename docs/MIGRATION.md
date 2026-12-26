@@ -4,11 +4,12 @@
 
 | Purpose | Key |
 | --- | --- |
-| Active Fitimart state | `fitimart-marketplace-v2` |
+| Active Fitimart state | IndexedDB `fitimart.market`, store `state` |
+| Earlier Fitimart source | localStorage `fitimart-marketplace-v2` |
 | Legacy Mini Market source | `mini-market-demo-v1` |
 | Language preference | `fitimart-language` |
 | Legacy language preference | `mini-market-language` |
-| Migration raw backups | `fitimart-migration-backup-*` |
+| Historical migration backups | `fitimart-migration-backup-*` |
 | Raw feed cache | IndexedDB `fitimart-feed-cache` |
 | Translation cache | IndexedDB `fitimart-translation-cache` |
 
@@ -49,18 +50,14 @@ Wallets created before random initial wealth keep their exact balance and are no
 
 ## Recovery behavior
 
-1. If active v2 state exists, it is used.
-2. Otherwise legacy v1 is read and normalized.
-3. A raw legacy string is backed up under `fitimart-migration-backup-*` before the first v2 write.
-4. If JSON parsing fails, the raw string is backed up and a safe initial state is shown without deleting the backup.
-5. Partially malformed records are skipped individually where recoverable; other records remain.
-6. Order totals are recomputed from line items; a mismatch produces a migration warning.
-7. Invalid currency settings fall back to safe defaults rather than crashing.
-8. Explicit **Reset all local data** removes the active state, legacy source, and migration backups after user confirmation.
+1. An active IndexedDB revision wins. Otherwise the browser checks the earlier Fitimart key before Mini Market.
+2. A prepared migration is verified in a separate transaction before activation. Original localStorage values stay untouched.
+3. Corrupt input prevents activation. Keep the original profile and restore a verified backup. The app does not silently reset an unreadable wallet.
+4. A confirmed data reset replaces active records and clears derived caches. It preserves migration sources.
 
 ## Export and import
 
-Settings provide a JSON export and import:
+Settings provides JSON export and import. This excerpt omits required fields and cannot be imported on its own.
 
 ```json
 {
@@ -74,10 +71,10 @@ Settings provide a JSON export and import:
 }
 ```
 
-All monetary values remain strings. Import accepts either the wrapped export object or a state object and runs the same normalization path.
+All monetary values remain strings. Import accepts either the wrapped export object or a state object and checks the schema and ledger before asking to replace active data. Optional whole-dollar limits live under economy. Pre-random v2 profiles open in fixed mode.
 
 ## Verified migration
 
-Browser acceptance created a legacy profile containing a balance, an order, a transaction, a top-up, a favorite, a watched concept, a library entry, and a backing. After reload, Fitimart created v2 state under `fitimart-marketplace-v2` and preserved each record as exact atomic values.
+Browser acceptance created a legacy profile containing a balance, an order, a transaction, a top-up, a favorite, a watched concept, a library entry, and a backing. After reload, Fitimart created v2 state in IndexedDB and preserved each record as exact atomic values.
 
 Deterministic unit tests also cover migration of user-created concepts and malformed fields.

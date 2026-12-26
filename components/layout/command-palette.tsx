@@ -1,6 +1,6 @@
 "use client";
 
-import { conceptHref } from "@/lib/links";
+import { conceptHref, productHref } from "@/lib/links";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -102,7 +102,7 @@ export function CommandPalette() {
         .map((item) => ({
           label: item.name,
           hint: `${item.type} · ${item.provider}`,
-          href: `/marketplace/${item.slug}`,
+          href: productHref(item),
           icon: Boxes,
         })),
       ...found.concepts

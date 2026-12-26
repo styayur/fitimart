@@ -92,7 +92,7 @@ interface MarketplaceContextValue {
   toggleFavorite: (productId: string) => void;
   toggleWatch: (conceptId: string) => void;
   backConcept: (conceptId: string, amount: string) => Promise<ActionResult>;
-  purchase: () => Promise<PurchaseResult>;
+  purchase: (singleProductId?: string) => Promise<PurchaseResult>;
   publishConcept: (concept: Concept) => void;
   getBackingTotal: (conceptId: string) => AtomicAmount;
   getConcept: (id: string) => Concept | undefined;
@@ -106,7 +106,7 @@ interface MarketplaceContextValue {
   exportData: () => string;
   importData: (raw: string) => Promise<ActionResult>;
   addFeed: (input: AddFeedInput) => Promise<FeedActionResult>;
-  refreshFeed: (subscriptionId: string, force?: boolean) => Promise<FeedActionResult>;
+  refreshFeed: (subscriptionId: string, force?: boolean, signal?: AbortSignal) => Promise<FeedActionResult>;
   updateFeedSubscription: (subscriptionId: string, patch: Partial<Pick<FeedSubscription, "title" | "enabled" | "category" | "priceAtomic" | "refreshIntervalMinutes">>) => ActionResult;
   removeFeed: (subscriptionId: string) => void;
   clearFeedCache: (feedUrl: string) => Promise<void>;
@@ -279,12 +279,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const purchase = async (): Promise<PurchaseResult> => {
+  const purchase = async (singleProductId?: string): Promise<PurchaseResult> => {
     if (!hydrated) return { ok: false, totalAtomic: "0", message: copy("Loading wallet…", "正在载入钱包…") };
     if (settlementLockRef.current) return { ok: false, totalAtomic: "0", message: copy("This purchase is already being settled.", "这笔购买正在结算。") };
     settlementLockRef.current = true;
     try {
-      const result = orderService.settle(stateRef.current, products, `FITI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, new Date().toISOString());
+      const result = orderService.settle(stateRef.current, products, `FITI-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, new Date().toISOString(), singleProductId);
       if (!result.ok) {
         const message = result.reason === "empty"
           ? copy("Your bag is empty.", "购物袋为空。")
@@ -294,7 +294,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         return { ok: false, totalAtomic: result.totalAtomic, message };
       }
       if (!await setState(result.state)) return { ok: false, totalAtomic: "0", message: copy("Settlement failed. Reload.", "结算失败，请刷新。") };
-      notify(loadMotionPrefs().celebrationAnimations
+      notify(!singleProductId && loadMotionPrefs().celebrationAnimations
         ? copy("Purchase complete. Gold coin celebration unlocked.", "购买完成，金币庆祝动画已触发。")
         : copy("Purchase complete.", "购买完成。"));
       return { ok: true, totalAtomic: result.totalAtomic, order: result.order, message: copy("Purchase complete.", "购买完成。") };
@@ -346,9 +346,12 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   const importData = async (raw: string): Promise<ActionResult> => {
     const result = importMarketplaceData(raw);
-    const fatal = result.warnings.some((warning) => warning.includes("not valid JSON") || warning.includes("Could not parse"));
+    const fatal = result.warnings.length > 0;
     if (fatal) return { ok: false, message: copy("That file could not be imported.", "无法导入该文件。") };
+    if (state !== stateRef.current || settlementLockRef.current) return { ok: false, message: copy("Market changed. Retry import.", "市场已变化，请重试导入。") };
+    if (!window.confirm(copy("Replace local data with this backup, including its feed URLs, proxies and automatic translation settings?", "确定用此备份替换本地数据，并应用其中的订阅地址、代理和自动翻译设置吗？"))) return { ok: false, message: copy("Import cancelled.", "已取消导入。") };
     if (!await setState(result.state)) return { ok: false, message: copy("Save failed. Reload.", "保存失败，请刷新。") };
+    setPreference(result.state.languagePreference);
     notify(
       result.warnings.length
         ? copy("Marketplace data imported with migration notes.", "市场数据已导入，并包含迁移提示。")
@@ -385,7 +388,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const refreshFeed = async (subscriptionId: string, force = true): Promise<FeedActionResult> => {
+  const refreshFeed = async (subscriptionId: string, force = true, signal?: AbortSignal): Promise<FeedActionResult> => {
     if (!navigator.onLine) {
       const message = copy("You're offline. Reconnect to refresh feeds.", "当前离线。重新联网后才能刷新订阅源。");
       notify(message, "error");
@@ -395,7 +398,8 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     refreshingFeedsRef.current.add(subscriptionId);
     try {
       const before = stateRef.current;
-      const result = await feedService.refresh(before, subscriptionId, { force });
+      const result = await feedService.refresh(before, subscriptionId, { force, signal });
+      if (result.error?.code === "CANCELLED") return { ok: false, message: copy("Refresh cancelled.", "刷新已取消。") };
       if (before !== stateRef.current || !await setState(result.state)) throw Error("Market changed. Retry refresh.");
       if (result.error) {
         notify(result.error.message, "error");
@@ -407,7 +411,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
       const confirmationNote = result.status.notModified
         ? copy(" The server confirmed the cached copy is still current.", " 服务器确认缓存内容仍是最新的。")
         : "";
-      const degradationNote = result.status.status === "DEGRADED"
+      const degradationNote = result.status.deliveryPath === "proxy"
         ? copy(" Delivered through a fallback path.", " 已通过回退通道获取。")
         : "";
       notify(
@@ -429,8 +433,9 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
+    const controller = new AbortController();
     const runDueFeeds = async () => {
-      if (document.visibilityState !== "visible" || cancelled) return;
+      if (!navigator.onLine || document.visibilityState !== "visible" || cancelled) return;
       const due = stateRef.current.feedSubscriptions
         .filter((subscription) => feedService.isDue(subscription, stateRef.current.feedRefreshStates[subscription.id]))
         .slice(0, 2);
@@ -440,7 +445,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
         refreshingFeedsRef.current.add(subscription.id);
         try {
           const before = stateRef.current;
-          const result = await feedService.refresh(before, subscription.id, { force: false });
+          const result = await feedService.refresh(before, subscription.id, { force: false, signal: controller.signal });
           if (before === stateRef.current && !cancelled) await setState(result.state);
         } finally {
           refreshingFeedsRef.current.delete(subscription.id);
@@ -452,6 +457,7 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     document.addEventListener("visibilitychange", runDueFeeds);
     return () => {
       cancelled = true;
+      controller.abort();
       window.clearTimeout(initial);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", runDueFeeds);
@@ -481,10 +487,13 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
     setState((current) => {
       const nextRefreshStates = { ...current.feedRefreshStates };
       delete nextRefreshStates[subscriptionId];
+      const removed = current.feedSubscriptions.find(entry => entry.id === subscriptionId);
       return {
         ...current,
         feedSubscriptions: current.feedSubscriptions.filter((subscription) => subscription.id !== subscriptionId),
         feedRefreshStates: nextRefreshStates,
+        feedItems: current.feedItems.map(item => item.subscriptionId === subscriptionId && removed
+          ? { ...item, archivedPriceAtomic: removed.priceAtomic } : item),
       };
     });
     notify(copy("Subscription removed. Collected items were preserved.", "订阅已移除，收藏内容已保留。"));

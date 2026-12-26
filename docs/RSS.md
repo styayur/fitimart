@@ -27,16 +27,13 @@ A stable item key is derived from the canonical feed URL plus, in order of prefe
 
 1. RSS GUID or Atom/JSON Feed item ID.
 2. Canonical original item URL.
-3. A deterministic hash of title, date, and available content.
+3. A deterministic hash of title and date.
 
 The same item keeps the same feed-item ID and product ID across refreshes. Previously imported entries remain locally available when they disappear from a publisher's current feed. Raw feed responses are still cached in IndexedDB.
 
-Item-count limits, kept distinct:
+The parser counts all usable entries within a 6 MiB response. It keeps one entry per identifier and returns up to 200 distinct entries by default, with a hard ceiling of 500. If more fit than the limit, unseen entries take priority, then newer timestamps, then publisher order. Repeated refreshes can import previously omitted entries. A missing date does not prevent import.
 
-- **Parse limit**: each refresh parses at most 200 items (ceiling 500 regardless of configuration). When a response contains more, the refresh is marked truncated and the subscription status becomes **DEGRADED** until a non-truncated response arrives.
-- **Import limit**: parsed items within the limit are imported; new items are preferred, existing ones are updated in place.
-- **Display count**: the feed manager lists items per subscription independently of the parse limit; the library archive keeps all locally retained items.
-- **Archive retention**: cleanup and cache eviction never delete purchased items, order history, favorites, or items you explicitly kept. Truncation reflects what this browser parsed or what the source currently offers; Fitimart never promises to recover articles a publisher no longer serves.
+Health details show local truncation separately from a publisher's next-page link (JSON Feed `next_url`, Atom or RSS `rel="next"`). Without a link, history coverage is unknown. The app retains previously imported items and never promises to recover content the publisher no longer offers.
 
 Items from different subscriptions that share one normalized original URL (tracking parameters, fragments, and ports stripped) are only *associated* — the UI notes how many other subscribed sources carry the same content, while every item keeps its own publisher record. Items are never merged, deleted, or re-attributed.
 
@@ -49,8 +46,8 @@ Items from different subscriptions that share one normalized original URL (track
 - Failed refresh state includes the error code, message, attempt time, and next backoff time.
 - Repeated failures use a 1 minute, 5 minute, 15 minute, then 60 minute backoff, jittered by ±20% to avoid synchronized retry storms.
 - Manual Refresh bypasses backoff. A disabled subscription is **PAUSED**: scheduled refreshes skip it without network access until resumed or force-refreshed.
-- Direct requests send cached `ETag`/`Last-Modified` validators as conditional headers. A 304 answer is treated as live confirmation: the status stays **READY**, the cache age is recorded, and it does not count as cache recovery or a failure. Conditional headers are only sent on the direct adapter — proxies never receive them.
-- A refresh that succeeds through a proxy fallback, or that reports source-side truncation, is marked **DEGRADED** with its delivery path (direct, proxy, or cache) shown in the health details.
+- Direct requests send cached `ETag`/`Last-Modified` validators as conditional headers. A 304 answer is treated as live confirmation: the status stays **READY** unless the local limit applies, the cache age is recorded, and it does not count as cache recovery or a failure. Conditional headers are only sent on the direct adapter — proxies never receive them. When a conditional request fails CORS or returns 400, 403 or 412, the app tries one unconditional direct request.
+- A refresh that succeeds through a proxy fallback, or that hits the local import limit, is marked **DEGRADED** with its delivery path (direct, proxy, or cache) shown in the health details.
 - Cached valid content is attempted when live fetch fails and is labeled as cache recovery (**STALE**), never presented as a live fetch.
 - An in-flight refresh can be cancelled; cancellation is reported as `CANCELLED`, not as a feed failure.
 
@@ -77,7 +74,7 @@ Browser-side DNS resolution cannot fully prevent DNS rebinding. Do not subscribe
 
 ## Failure classes
 
-The UI surfaces URL, blocked destination, network/CORS, 404, 429, 5xx, timeout, oversized response, invalid XML, invalid feed, malformed content, proxy failure, cancellation, and unknown errors. The status also shows whether cache recovery was used, whether a 304 confirmation arrived, the delivery path, source-side truncation, consecutive failures, and the next scheduled attempt.
+The UI surfaces URL, blocked destination, network/CORS, 404, 429, 5xx, timeout, oversized response, invalid XML, invalid feed, malformed content, proxy failure, cancellation, and unknown errors. The status also shows whether cache recovery was used, whether a 304 confirmation arrived, the delivery path, local truncation, source pagination, consecutive failures, and the next scheduled attempt.
 
 ## Live acceptance feeds
 
@@ -88,4 +85,4 @@ On **2026-11-07**, real-browser acceptance passed with:
 - <https://daringfireball.net/feeds/json> (JSON Feed)
 - <https://github.com/atom/atom/releases.atom> (Atom)
 
-These are point-in-time observations, not availability guarantees.
+The Assurance live suite retains those sources and additionally checks direct CORS imports from SSPAI, Rust Blog and jsonfeed.org. See the [acceptance record](acceptance/v0.2.0/LIVE-FEEDS.md) for observed results.

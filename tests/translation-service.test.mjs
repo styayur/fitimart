@@ -58,6 +58,10 @@ test("distinct requests respect the concurrency limit", async () => {
   assert.ok(results.every((result) => result.translated));
   assert.ok(stats().maxActive <= 2, `max concurrent requests was ${stats().maxActive}`);
   assert.equal(stats().calls, 5);
+  const later = await Promise.all(texts.map(text => service.translate(text + "-later", "en", "zh")));
+  assert.ok(later.every(result => result.translated));
+  assert.equal(stats().calls, 10);
+  assert.ok(stats().maxActive <= 2);
 });
 
 test("service degrades honestly without a provider, on same-language, and on provider failure", async () => {
@@ -121,4 +125,16 @@ test("MyMemory provider chunks long text at word boundaries and reports HTTP fai
   assert.equal(failure.translated, false);
   assert.equal(failure.text, "hello");
   assert.match(failure.error, /HTTP 500/);
+});
+
+test("ten chunks cannot silently omit the end of a long translation", async () => {
+  const text = Array(15).fill("a".repeat(280)).join(" ");
+  const sent = [];
+  const provider = new MyMemoryTranslationProvider({fetchImpl:async url=>{
+    sent.push(url.searchParams.get("q"));
+    return Response.json({responseData:{translatedText:"ok"}});
+  }});
+  const result = await provider.translate({text,sourceLanguage:"en",targetLanguage:"zh"});
+  assert.equal(result.translated,true);
+  assert.equal(sent.join("").replaceAll(" ",""),text.replaceAll(" ",""));
 });

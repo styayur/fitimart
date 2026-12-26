@@ -18,7 +18,7 @@ export class CatalogService {
     const imported = items.flatMap((item) => {
       const subscription = subscriptionMap.get(item.subscriptionId);
       if (!subscription) {
-        return libraryProductIds.includes(item.productId) ? [this.importedProduct(item, item.productId, "Archived feed item", "", item.sourceLanguage)] : [];
+        return libraryProductIds.includes(item.productId) ? [this.importedProduct(item, item.archivedPriceAtomic ?? "0", "Archived feed item", item.stableKey.split("::")[0], item.sourceLanguage)] : [];
       }
       if (!subscription.enabled && !libraryProductIds.includes(item.productId)) return [];
       return [this.importedProduct(item, subscription.priceAtomic, subscription.title, subscription.feedUrl, item.sourceLanguage)];

@@ -12,6 +12,10 @@ https://github.com/styayur/fitimart/security/advisories/new
 
 Include the affected route, browser/OS, reproduction steps, impact, and minimal proof of concept. Remove private browser data, feed URLs, API keys, and unrelated screenshots.
 
+## Browser limits
+
+Use only public feeds. Browser validation checks literal addresses and hostnames. It cannot verify DNS resolution, rebinding or a proxy's own upstream requests. Direct requests reject redirects. Check proxy and translation preferences before confirming a backup restore, which replaces local state and can enable third-party requests.
+
 ## Scope
 
 Relevant issues include cross-site scripting, unsafe feed/link handling, proxy URL validation bypass, dependency compromise, accidental sensitive-data disclosure, public-proxy privacy leakage, translation-provider data exposure, storage migration integrity, and static-export deployment integrity.

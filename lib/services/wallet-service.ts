@@ -1,6 +1,6 @@
 import type { PersistedMarketplaceState } from "@/types/marketplace";
 import type { AtomicAmount, EconomySettings } from "@/types/economy";
-import { addAtomic, compareAtomic, isValidIsoCurrency, parseAmountToAtomic, subtractAtomic } from "../money.ts";
+import { addAtomic, compareAtomic, isValidIsoCurrency, isValidAtomicAmount, validRandomRange, subtractAtomic } from "../money.ts";
 
 export interface WalletMutationResult {
   ok: boolean;
@@ -15,13 +15,8 @@ export function validateEconomySettings(settings: EconomySettings): string | und
   if (!settings.currencyLabel.trim()) return "Add a display label for the currency.";
   if (!Number.isInteger(settings.displayPrecision) || settings.displayPrecision < 0 || settings.displayPrecision > 6) return "Display precision must be between 0 and 6.";
   if (!settings.displayPattern.includes("{amount}") || !settings.displayPattern.includes("{currency}")) return "The display pattern must contain {amount} and {currency}.";
-  if (settings.initialWealthMode === "fixed") {
-    try {
-      parseAmountToAtomic(settings.initialCreditAtomic);
-    } catch {
-      return "The initial credit must be a non-negative decimal amount.";
-    }
-  }
+  if (!validRandomRange(settings)) return "Use whole USD from 1 to 1,000,000,000,000 in ascending order.";
+  if (!isValidAtomicAmount(settings.initialCreditAtomic)) return "Invalid initial credit.";
   return undefined;
 }
 
@@ -85,7 +80,7 @@ export class WalletService {
     const error = validateEconomySettings(settings);
     if (error) return { ok: false, state, message: error };
     const economy = settings.initialWealthMode === "random"
-      ? { ...settings, initialCreditAtomic: state.wallet.balanceAtomic }
+      ? { ...settings, initialCreditAtomic: state.economy.initialCreditAtomic }
       : settings;
     return {
       ok: true,

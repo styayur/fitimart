@@ -45,20 +45,15 @@ export function parseAmountToAtomic(value: string | number, locale = "en"): Atom
   const source = typeof value === "number" ? expandExponential(String(value)) : value.trim();
   if (!source) throw new Error("Enter an amount.");
 
-  // Reject exponential, hex, and other non-decimal notation in string input
-  if (typeof value === "string" && /[eExXbBoO]/.test(source)) {
-    throw new Error("Enter a non-negative amount using digits and an optional decimal point.");
-  }
-
-  // Strip currency symbols, whitespace, and common decorations; keep digits, separators, and signs
-  let cleaned = source.replace(/[^\d.,'\s\-]/g, "");
-  if (cleaned.includes("-")) throw new Error("Amounts must be non-negative.");
-
   const { decimal, group } = localeSeparators(locale);
-
-  // Remove group separators and common alternative group characters (space, apostrophe)
-  const groupChars = [group, "'", " "].filter(Boolean).map(escapeRegExp);
-  cleaned = cleaned.replace(new RegExp(`[${groupChars.join("")}]`, "g"), "");
+  let cleaned = source.replace(/^\p{Sc}\s*|\s*\p{Sc}$/gu, "").replace(/[\u00a0\u202f]/g, " ");
+  const [integer, decimals = "", ...extra] = cleaned.split(decimal);
+  const separators = [group, "'", " "].map(escapeRegExp).join("");
+  const grouped = new RegExp(`^\\d{1,3}([${separators}])\\d{3}(?:\\1\\d{3})*$`);
+  if (extra.length || !/^\d*$/.test(decimals) || (!/^\d*$/.test(integer) && !grouped.test(integer))) {
+    throw new Error("Invalid amount or digit grouping.");
+  }
+  cleaned = cleaned.replace(new RegExp(`[${separators}]`, "g"), "");
 
   // Normalize the locale decimal separator to a dot
   if (decimal !== ".") cleaned = cleaned.split(decimal).join(".");
@@ -89,12 +84,21 @@ export function parseAmountToAtomic(value: string | number, locale = "en"): Atom
   return (BigInt(whole || "0") * ATOMIC_FACTOR + BigInt(paddedFraction || "0")).toString();
 }
 
-/** Log-uniform integer USD between 1,000,000 and 1,000,000,000,000 inclusive. */
-export function randomInitialCreditAtomic(random: () => number = Math.random): AtomicAmount {
+type RandomRange = Pick<EconomySettings, "randomMinUsd" | "randomMaxUsd">;
+
+export function validRandomRange({ randomMinUsd = MIN_RANDOM_INITIAL_CREDIT, randomMaxUsd = MAX_RANDOM_INITIAL_CREDIT }: RandomRange) {
+  const valid = (amount: unknown): amount is string => typeof amount === "string" && /^[1-9]\d{0,12}$/.test(amount);
+  return valid(randomMinUsd) && valid(randomMaxUsd) && BigInt(randomMinUsd) <= BigInt(randomMaxUsd)
+    && BigInt(randomMaxUsd) <= BigInt(MAX_RANDOM_INITIAL_CREDIT);
+}
+
+/** Historical API returns whole USD. Convert once at the wallet boundary. */
+export function randomInitialCreditAtomic(random: () => number = Math.random, range: RandomRange = {}): AtomicAmount {
+  if (!validRandomRange(range)) throw new Error("Invalid random wealth range.");
   const draw = random();
   if (!Number.isFinite(draw) || draw < 0 || draw >= 1) throw new Error("Invalid random source.");
-  const min = BigInt(MIN_RANDOM_INITIAL_CREDIT);
-  const max = BigInt(MAX_RANDOM_INITIAL_CREDIT);
+  const min = BigInt(range.randomMinUsd ?? MIN_RANDOM_INITIAL_CREDIT);
+  const max = BigInt(range.randomMaxUsd ?? MAX_RANDOM_INITIAL_CREDIT);
   const logMin = Math.log10(Number(min));
   const logMax = Math.log10(Number(max));
   const exponent = logMin + draw * (logMax - logMin);

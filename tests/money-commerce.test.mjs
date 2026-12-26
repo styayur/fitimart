@@ -160,3 +160,31 @@ test("formatCompactMoney renders display-only compact amounts without touching t
   assert.ok(zh.endsWith("USD"));
   assert.match(zh, /万|亿/);
 });
+
+test("explicit balance and receipt output preserves significant digits and currency snapshots", async () => {
+  const {formatExactMoney} = await import("../lib/format.ts");
+  const snapshot = {...usd, currencyLabel: "P", displayPattern:"{currency} {amount}", displayPrecision:2};
+  assert.equal(formatExactMoney("1234567",snapshot,"en"), "P 1.234567");
+  assert.equal(formatExactMoney("480000000",snapshot,"en"), "P 480.00");
+});
+
+test("buy now settles exactly one item and preserves the existing bag on success or failure", async () => {
+  const {orderService} = await import("../lib/services/order-service.ts");
+  const state = stateWith(["bag"],{cartQuantities:{bag:3}});
+  const catalog = [product("bag","1000000"),product("single","1234567")];
+  const result = orderService.settle(state,catalog,"order1","now","single");
+  assert.equal(result.ok,true);
+  assert.equal(result.totalAtomic,"1234567");
+  assert.equal(result.order.items[0].productId,"single");
+  assert.deepEqual(result.state.cartProductIds,["bag"]);
+  assert.equal(result.state.cartQuantities.bag,3);
+  const replay = orderService.settle(result.state,catalog,"order1","now","single");
+  assert.equal(replay.ok,false);
+  assert.equal(replay.state,result.state);
+  const secondClick = orderService.settle(result.state,catalog,"different-id","now","single");
+  assert.equal(secondClick.ok,false);
+  assert.equal(secondClick.state,result.state);
+  assert.equal(orderService.settle(result.state,catalog,"other","now","bag").ok,false);
+  const bag = orderService.settle(result.state,catalog,"order2","now");
+  assert.equal(bag.totalAtomic,"3000000");
+});

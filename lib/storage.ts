@@ -6,11 +6,14 @@ import type {
   Transaction,
   WalletTopUp,
 } from "@/types/marketplace";
+import { assertSafeFeedUrl } from "./feed/url.ts";
+import { validateEconomySettings } from "./services/wallet-service.ts";
 import type { AtomicAmount } from "@/types/economy";
 import {
   ATOMIC_FACTOR,
   DEFAULT_INITIAL_CREDIT_ATOMIC,
   addAtomic,
+  compareAtomic,
   isValidAtomicAmount,
   isValidIsoCurrency,
   parseAmountToAtomic,
@@ -291,7 +294,9 @@ export function normalizeMarketplaceState(input: unknown): NormalizedStateResult
   const economy = {
     ...initial.economy,
     initialWealthMode,
-    initialCreditAtomic: initialWealthMode === "random" ? balanceAtomic : initialCreditAtomic,
+    initialCreditAtomic,
+    randomMinUsd: nestedEconomy?.randomMinUsd,
+    randomMaxUsd: nestedEconomy?.randomMaxUsd,
     currencyKind: requestedCurrencyKind,
     currencyCode: safeCurrencyCode,
     currencyLabel: typeof nestedEconomy?.currencyLabel === "string" && nestedEconomy.currencyLabel.trim() ? nestedEconomy.currencyLabel.trim() : safeCurrencyCode,
@@ -334,6 +339,10 @@ const fields = Object.keys(createInitialMarketplaceState()) as (keyof PersistedM
 const conflict = "Market changed in another tab. Reload before trying again.";
 
 function validateState(state: PersistedMarketplaceState) {
+  // alpha.3 and early v2 exports predate random wealth. Never redraw these wallets.
+  if (state.economy && state.economy.initialWealthMode === undefined) {
+    state = { ...state, economy: { ...state.economy, initialWealthMode: "fixed" } };
+  }
   const template = createInitialMarketplaceState();
   if (state.schemaVersion !== 2 || !isValidAtomicAmount(state.wallet?.balanceAtomic) ||
       !isValidAtomicAmount(state.economy?.initialCreditAtomic) ||
@@ -342,6 +351,63 @@ function validateState(state: PersistedMarketplaceState) {
         Array.isArray(state[key]) !== Array.isArray(template[key])) ||
       state.orders.some(order => !isValidAtomicAmount(order.totalAtomic) || !Array.isArray(order.items)) ||
       state.transactions.some(tx => !isValidAtomicAmount(tx.amountAtomic))) {
+    throw Error("Damaged marketplace data. Original retained.");
+  }
+  const text = (value: unknown) => typeof value === "string" && value.length > 0;
+  const quantity = (value: number) => Number.isSafeInteger(value) && value > 0;
+  const atomic = isValidAtomicAmount;
+  const stringList = (values: unknown[]) => Array.isArray(values) && values.every(text);
+  const validOrder = (order: MarketOrder) => text(order.id) && text(order.createdAt) && atomic(order.balanceAfterAtomic)
+    && text(order.currencyCode) && text(order.currencyLabel) && text(order.displayPattern)
+    && Number.isInteger(order.displayPrecision) && order.displayPrecision >= 0 && order.displayPrecision <= 6
+    && order.items.length > 0 && order.items.every(item => text(item.productId) && text(item.name)
+      && quantity(item.quantity) && atomic(item.unitPriceAtomic))
+    && BigInt(order.totalAtomic) === order.items.reduce((sum, item) => sum + BigInt(item.quantity) * BigInt(item.unitPriceAtomic), 0n);
+  const proxy = state.proxySettings;
+  const translation = state.translationSettings;
+  if (state.wallet.initialized !== true || !text(state.economy.currencyCode) || !text(state.economy.currencyLabel)
+    || !text(state.economy.displayPattern) || validateEconomySettings(state.economy)
+    || !["ISO", "CUSTOM"].includes(state.economy.currencyKind)
+    || !["en", "zh", "auto"].includes(state.languagePreference)
+    || ![state.cartProductIds, state.favoriteProductIds, state.libraryProductIds, state.watchedConceptIds, state.migrationWarnings].every(stringList)
+    || !Object.values(state.cartQuantities).every(quantity)
+    || !Object.values(state.conceptBackingTotals).every(atomic)
+    || !state.orders.every(validOrder) || new Set(state.orders.map(order => order.id)).size !== state.orders.length
+    || state.transactions.some(tx => !text(tx.id) || !text(tx.productId) || !quantity(tx.quantity) || !text(tx.createdAt))
+    || state.walletAdjustments.some(row => !text(row.id) || !text(row.createdAt) || !atomic(row.nextAtomic) || !atomic(row.previousAtomic))
+    || [...state.topUps, ...state.backings].some(row => !text(row.id) || !text(row.createdAt) || !atomic(row.amountAtomic))
+    || state.backings.some(row => !text(row.conceptId))
+    || state.createdConcepts.some(row => !text(row.id) || !text(row.slug) || !text(row.name) || !atomic(row.priceAtomic)
+      || !atomic(row.backingAtomic) || row.origin?.kind !== "USER" || !stringList(row.tags))
+    || state.feedSources.some(row => !text(row.id) || !text(row.title) || !assertSafeFeedUrl(row.feedUrl)
+      || !["RSS", "ATOM", "JSON_FEED", "UNKNOWN"].includes(row.format)
+      || (row.language !== undefined && typeof row.language !== "string")
+      || (row.homePageUrl !== undefined && !assertSafeFeedUrl(row.homePageUrl)))
+    || state.feedSubscriptions.some(row => !text(row.id) || !text(row.sourceId) || !text(row.title)
+      || !["ARTICLE", "IDEA", "PRODUCT", "RESEARCH", "PROJECT", "OTHER"].includes(row.category)
+      || !atomic(row.priceAtomic) || typeof row.enabled !== "boolean" || (!Number.isFinite(row.refreshIntervalMinutes) || row.refreshIntervalMinutes < 15)
+      || !assertSafeFeedUrl(row.feedUrl))
+    || state.feedItems.some(row => !text(row.id) || !text(row.stableKey) || !text(row.title) || !text(row.productId)
+      || !text(row.subscriptionId) || !text(row.sourceId) || !text(row.itemIdentifier) || !text(row.fetchedAt)
+      || !["ARTICLE", "IDEA", "PRODUCT", "RESEARCH", "PROJECT", "OTHER"].includes(row.contentType)
+      || (row.sourceLanguage !== undefined && typeof row.sourceLanguage !== "string")
+      || (row.publishedAt !== undefined && !text(row.publishedAt))
+      || (row.author !== undefined && typeof row.author !== "string")
+      || (row.archivedPriceAtomic !== undefined && !atomic(row.archivedPriceAtomic))
+      || typeof row.description !== "string" || (row.originalUrl !== undefined && !assertSafeFeedUrl(row.originalUrl)))
+    || Object.values(state.feedRefreshStates).some(row => !text(row.subscriptionId)
+      || !["IDLE","REFRESHING","READY","STALE","ERROR","BACKOFF","PAUSED","DEGRADED"].includes(row.status)
+      || ![row.failureCount, row.importedCount, row.updatedCount, row.unchangedCount].every(n => Number.isSafeInteger(n) && n >= 0)
+      || [row.lastAttemptAt, row.lastSuccessAt, row.nextAttemptAt, row.cachedAt].some(date => date !== undefined && !text(date))
+      || typeof row.usedCache !== "boolean" || [row.truncated, row.sourceHasMore, row.notModified].some(flag => flag !== undefined && typeof flag !== "boolean")
+      || (row.deliveryPath !== undefined && !["direct", "proxy", "cache"].includes(row.deliveryPath))
+      || (row.lastFailure && (!text(row.lastFailure.message) || !text(row.lastFailure.code))))
+    || !stringList(proxy.enabledAdapterIds) || proxy.enabledAdapterIds.some(id => !["direct", "cors-dev", "cors-tools", "custom"].includes(id))
+    || (proxy.customAdapter && (typeof proxy.customAdapter.label !== "string" || typeof proxy.customAdapter.template !== "string"
+      || typeof proxy.customAdapter.enabled !== "boolean" || (proxy.customAdapter.enabled && (!proxy.customAdapter.template.includes("{url}")
+        || assertSafeFeedUrl(proxy.customAdapter.template.replaceAll("{url}", "feed")).protocol !== "https:"))))
+    || typeof translation.enabled !== "boolean" || typeof translation.showMachineTranslations !== "boolean"
+    || !["none", "mymemory"].includes(translation.provider)) {
     throw Error("Damaged marketplace data. Original retained.");
   }
   return state;
@@ -359,7 +425,37 @@ function legacyState() {
   if (!value || !("credits" in value) || (value.schemaVersion !== undefined && value.schemaVersion !== 1)) {
     throw Error("Unrecognized marketplace data. Original retained.");
   }
+  return validatedLegacy(value);
+}
+
+function validatedLegacy(value: Record<string, unknown>) {
+  if ((value.schemaVersion !== undefined && value.schemaVersion !== 1) ||
+      typeof value.credits !== "number" || !Number.isFinite(value.credits) || value.credits < 0) throw Error("Invalid legacy wallet.");
+  const major = (amount: unknown) => {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) throw Error("Invalid legacy amount.");
+    return parseAmountToAtomic(amount);
+  };
+  major(value.credits);
+  if (value.conceptBackingTotals !== undefined) {
+    if (!value.conceptBackingTotals || typeof value.conceptBackingTotals !== "object" || Array.isArray(value.conceptBackingTotals)) throw Error("Invalid backing totals.");
+    Object.values(value.conceptBackingTotals).forEach(major);
+  }
   const result = normalizeMarketplaceState(value);
+  for (const key of ["orders", "transactions", "topUps", "backings", "createdConcepts"] as const) {
+    const rows = value[key];
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows) || rows.length !== result.state[key].length) throw Error("Incomplete legacy data.");
+    for (const [index, row] of rows.entries()) {
+      if (key === "orders") {
+        const order = result.state.orders[index];
+        if (row.items.length !== order.items.length || major(row.total) !== order.totalAtomic) throw Error("Invalid legacy order.");
+        major(row.balanceAfter);
+        for (const item of row.items) major(item.unitPrice);
+      } else if (key !== "createdConcepts") {
+        major(row[key === "topUps" ? "amount" : key === "transactions" ? "creditsSpent" : "credits"]);
+      }
+    }
+  }
   if (result.warnings.length) throw Error(result.warnings.join(" "));
   return validateState(result.state);
 }
@@ -381,7 +477,7 @@ function openMarket() {
 }
 
 function snapshot(db: IDBDatabase) {
-  return new Promise<{ state: PersistedMarketplaceState; revision: string; prepared?: string } | null>((resolve, reject) => {
+  return new Promise<{ state: PersistedMarketplaceState; revision: string; prepared?: string; legacy?: boolean } | null>((resolve, reject) => {
     const tx = db.transaction("state");
     const store = tx.objectStore("state");
     const keys = store.getAllKeys();
@@ -395,7 +491,7 @@ function snapshot(db: IDBDatabase) {
         const revision = marker?.prepared ?? marker;
         if (typeof revision !== "string") throw Error("Invalid market revision");
         const state = Object.fromEntries(fields.map(key => [key, rows.get(key)])) as PersistedMarketplaceState;
-        resolve({ state: validateState(state), revision, prepared: marker?.prepared });
+        resolve({ state: validateState(state), revision, prepared: marker?.prepared, legacy: marker?.legacy });
       } catch (error) { reject(error); }
     };
   });
@@ -423,7 +519,30 @@ export function writeMarketplaceState(db: IDBDatabase, expected: string | undefi
 }
 
 export async function readMarketplaceState() {
-  return navigator.locks.request("fitimart.market.init", initializeMarketplace);
+  return navigator.locks
+    ? navigator.locks.request("fitimart.market.init", initializeMarketplace)
+    : initializeMarketplace();
+}
+
+// The readwrite transaction serializes first draw even when the Web Locks API is absent.
+function prepareMarket(db: IDBDatabase) {
+  return new Promise<PersistedMarketplaceState | undefined>((resolve, reject) => {
+    const tx = db.transaction("state", "readwrite");
+    const store = tx.objectStore("state");
+    const marker = store.get("revision");
+    let candidate: PersistedMarketplaceState | undefined;
+    tx.onabort = () => reject(tx.error ?? Error(conflict));
+    tx.oncomplete = () => resolve(candidate);
+    marker.onsuccess = () => {
+      if (marker.result !== undefined) return;
+      try {
+        const legacy = hasLegacyState();
+        candidate = legacy ? legacyState() : createNewWalletMarketplaceState();
+        for (const key of fields) store.put(candidate[key], key);
+        store.put({ prepared: crypto.randomUUID(), legacy }, "revision");
+      } catch (error) { tx.abort(); reject(error); }
+    };
+  });
 }
 
 async function initializeMarketplace() {
@@ -431,12 +550,13 @@ async function initializeMarketplace() {
   try {
     const stored = await snapshot(db);
     if (stored && stored.prepared === undefined) return { db, state: stored.state, revision: stored.revision };
-    const state = stored || hasLegacyState() ? legacyState() : createNewWalletMarketplaceState();
-    const revision = stored?.revision ?? crypto.randomUUID();
-    // An object revision is unreadable to v1 clients until independent verification.
-    if (!stored) await writeMarketplaceState(db, undefined, undefined, state, revision);
+    const candidate = stored ? undefined : await prepareMarket(db);
     const verified = await snapshot(db);
-    if (!verified || verified.prepared !== revision ||
+    if (!verified) throw Error("Missing market data.");
+    if (!verified.prepared) return { db, state: verified.state, revision: verified.revision };
+    const revision = verified.revision;
+    const state = candidate ?? ((verified.legacy ?? hasLegacyState()) ? legacyState() : verified.state);
+    if (
         fields.some(key => JSON.stringify(verified.state[key]) !== JSON.stringify(state[key]))) {
       throw Error("Migration verification failed. Original retained.");
     }
@@ -447,6 +567,7 @@ async function initializeMarketplace() {
       const store = tx.objectStore("state");
       const marker = store.get("revision");
       marker.onsuccess = () => {
+        if (marker.result === revision) return;
         if (marker.result?.prepared !== revision) return tx.abort();
         try { store.put(revision, "revision"); }
         catch (error) { tx.abort(); reject(error); }
@@ -468,6 +589,9 @@ export function exportMarketplaceData(state: PersistedMarketplaceState): ExportB
 export function importMarketplaceData(raw: string): NormalizedStateResult {
   try {
     const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && "state" in parsed &&
+        (!("format" in parsed) || parsed.format !== "fitimart-marketplace-export" ||
+        !("schemaVersion" in parsed) || parsed.schemaVersion !== 2)) throw Error("Unknown export format");
     const candidate = parsed && typeof parsed === "object" && "state" in parsed
       ? (parsed as Record<string, unknown>).state
       : parsed;
@@ -477,7 +601,7 @@ export function importMarketplaceData(raw: string): NormalizedStateResult {
       return { state, warnings: [], migrated: false };
     }
     if (!("credits" in candidate)) throw Error("Unknown backup");
-    return normalizeMarketplaceState(candidate);
+    return { state: validatedLegacy(candidate as Record<string, unknown>), migrated: true, warnings: [] };
   } catch {
     return {
       state: { ...createInitialMarketplaceState(), migrationWarnings: ["The selected file is not valid JSON."] },
@@ -488,7 +612,9 @@ export function importMarketplaceData(raw: string): NormalizedStateResult {
 }
 
 export function resetWalletToInitial(state: PersistedMarketplaceState, createdAt: string, random: () => number = Math.random): PersistedMarketplaceState {
-  const next = state.economy.initialWealthMode === "random" ? randomInitialCreditAtomic(random) : state.economy.initialCreditAtomic;
+  const next = state.economy.initialWealthMode === "random"
+    ? (BigInt(randomInitialCreditAtomic(random, state.economy)) * ATOMIC_FACTOR).toString()
+    : state.economy.initialCreditAtomic;
   if (next === state.wallet.balanceAtomic) return state;
   return {
     ...state,
@@ -506,7 +632,7 @@ export function resetWalletToInitial(state: PersistedMarketplaceState, createdAt
       userId: "demo-user",
       productId: "wallet-adjustment",
       quantity: 1,
-      amountAtomic: next >= state.wallet.balanceAtomic
+      amountAtomic: compareAtomic(next, state.wallet.balanceAtomic) >= 0
         ? subtractAtomic(next, state.wallet.balanceAtomic)
         : subtractAtomic(state.wallet.balanceAtomic, next),
       createdAt,

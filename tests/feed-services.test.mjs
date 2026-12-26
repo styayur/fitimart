@@ -232,3 +232,76 @@ test("translation preserves original text and caches successful results", async 
   assert.equal(fallback.translated, false);
   assert.equal(fallback.error, "quota");
 });
+
+test("direct revalidation can fall back unconditionally, cached 429 never pretends to be live", async () => {
+  const cache = new MemoryFeedCache();
+  const feedUrl = "https://example.org/rss";
+  let calls = 0;
+  const proxy = new ProxyService({cache,now,proxySettings:{enabledAdapterIds:["direct","cors-dev"]},
+    fetchImpl: async (input,options) => {
+      assert.equal(input,feedUrl);
+      assert.equal(options.redirect,"error");
+      assert.equal(options.credentials,"omit");
+      assert.equal(options.referrerPolicy,"no-referrer");
+      calls++;
+      if (calls === 2) {
+        assert.equal(options.headers["If-None-Match"],"v1");
+        throw new TypeError("CORS");
+      }
+      if (calls === 3) assert.equal(options.headers["If-None-Match"],undefined);
+      if (calls > 3) return new Response(null,{status:429,headers:{"Retry-After":"7200"}});
+      return new Response(rss,{headers:{etag:"v1"}});
+    }});
+  const service = new FeedService({now,proxyFactory:()=>proxy});
+  const one = await service.addSubscription(createInitialMarketplaceState(),{feedUrl});
+  const two = await service.refresh(one.state,one.subscriptionId,{force:true});
+  assert.equal(two.status.status,"READY");
+  assert.equal(two.status.deliveryPath,"direct");
+  assert.equal(calls,3);
+  const three = await service.refresh(two.state,one.subscriptionId,{force:true});
+  assert.equal(three.status.status,"STALE");
+  assert.equal(three.status.deliveryPath,"cache");
+  assert.equal(three.status.lastFailure.code,"HTTP_429");
+  assert.equal(Date.parse(three.status.nextAttemptAt)-now().getTime(),7200000);
+  assert.equal(calls,4);
+  await cache.clear();
+  const four = await service.refresh(three.state,one.subscriptionId,{force:true});
+  assert.equal(four.status.status,"BACKOFF");
+  assert.equal(four.status.deliveryPath,undefined);
+  assert.equal(four.status.usedCache,false);
+  assert.equal(service.isDue(one.state.feedSubscriptions[0],{...four.status,lastSuccessAt:undefined}),false);
+});
+
+test("abort reaches fetch without cache fallback or failure penalties", async () => {
+  const controller = new AbortController();
+  const service = new FeedService({now,proxyFactory:()=>new ProxyService({
+    cache:new MemoryFeedCache(),proxySettings:{enabledAdapterIds:["direct","cors-dev"]},
+    fetchImpl:async (_,init)=>{
+      controller.abort();
+      assert.equal(init.signal.aborted,true);
+      throw new DOMException("Stopped","AbortError");
+    }})});
+  const draft = service.createDraft({feedUrl:"https://example.org/feed"});
+  const state = {...createInitialMarketplaceState(),feedSubscriptions:[draft.subscription]};
+  const result = await service.refresh(state,draft.subscription.id,{signal:controller.signal});
+  assert.equal(result.error.code,"CANCELLED");
+  assert.equal(result.state,state);
+  assert.equal(result.status.failureCount,0);
+});
+
+test("restricted literals, partial responses, oversized streams and timeouts fail locally", async () => {
+  for (const host of ["[::ffff:127.0.0.1]","[fd00::1]","[fe80::1]","0x7f000001","2130706433","10.0.0.1","host.home.arpa","localhost."]) {
+    assert.throws(()=>assertSafeFeedUrl("https://"+host+"/"));
+  }
+  assert.equal(assertSafeFeedUrl("https://fc.example/").hostname,"fc.example");
+  for (const [code,fetchImpl] of [
+    ["MALFORMED_CONTENT",async()=>new Response("part",{status:206})],
+    ["OVERSIZED",async()=>new Response("long response")],
+    ["HTTP_ERROR",async()=>new Response(null,{status:403})],
+    ["CORS",async()=>{throw new TypeError("net::ERR_NAME_NOT_RESOLVED");}],
+    ["TIMEOUT",(_,init)=>new Promise((_,reject)=>init.signal.addEventListener("abort",()=>reject(Error("timeout"))))],
+  ]) {
+    const service = new ProxyService({cache:new MemoryFeedCache(),proxySettings:{enabledAdapterIds:["direct"]},maxBytes:5,timeoutMs:20,fetchImpl});
+    await assert.rejects(service.fetchFeed("https://example.org/"),error=>error.code===code);
+  }
+});
