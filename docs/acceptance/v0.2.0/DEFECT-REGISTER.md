@@ -20,5 +20,7 @@ Reproductions use disposable data. Commit names refer to the [Assurance PR](http
 | D14 | P1 | compare a prerelease label with Stable | reject | substring match and hydration-only label | 111bb89 | independent negative tests, check_release | IMPLEMENTED_VERIFIED |
 | D15 | P3 | Windows local Next export, prefetch dynamic route | flat prefetch path | Windows outputs nested segment files. Direct navigation works and Linux export contains flat files | fb5064f | compare exported paths, check_assurance | IMPLEMENTED_VERIFIED |
 | D16 | P1 | Open purchased RSS item from grid or palette | exported query route | nonexistent static slug causes 404 | fb5064f | check_assurance real click, reload and search | IMPLEMENTED_VERIFIED |
+| D17 | P2 | Import a 254-character unbroken token | fit viewport | titles enlarged intrinsic width across three routes | b081f8a | check_feed_load | IMPLEMENTED_VERIFIED |
+| D18 | P1 | Read wallet on initial WebKit launch or await a false async predicate | wait for committed data | static heading preceded IDB initialization and an unresolved Promise was truthy | b081f8a | check_browser, check_assurance and live bag ID | IMPLEMENTED_VERIFIED |
 
 [Local negative observations](evidence/navigation-failures.json) cover the missing feed page and Windows segment files. [Windows retest](evidence/windows-navigation.json) served local output after running the postbuild step, with zero HTTP errors. Original nested files remain in place and matching aliases are idempotent. Linux release export is checked separately.

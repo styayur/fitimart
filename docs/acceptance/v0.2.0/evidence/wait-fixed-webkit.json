@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "browser": "webkit",
+  "checks": [
+    "fresh profile exact purchase, coin animation, receipt, duplicate-click guard, cross-tab settlement rejection, random initial wealth",
+    "browser language detection, manual override persistence, safe initial-wealth edit",
+    "feed URL safety validation without remote calls",
+    "failed order retried exactly once after reload",
+    "legacy Mini Market profile migrated without resetting balances or history",
+    "responsive route checks at 320px, 390px, 768px and 1280px",
+    "storefront/compact browse modes toggle grids, persist via URL across reload and deep link",
+    "exact 33-digit simulated balance after purchase",
+    "fresh zh-CN browser profile selected Chinese automatically",
+    "offline banner shows, bag add persists, feed add guarded, banner clears on reconnect",
+    "feed fault injection: 429 backoff without fallback, 500 and proxy-down failures, degraded recovery imports items",
+    "migration interruption: prepared state survives the failed finalize, reload completes it, legacy original preserved",
+    "OPML export/import round trip with duplicate detection; bulk pause, resume, refresh and remove"
+  ],
+  "remote_requests": [],
+  "page_errors": [],
+  "limits": [
+    "Offline build acceptance uses synthetic state; live feeds are tested separately by tests/live-feeds.spec.py.",
+    "Fault-injection, proxy-fallback and OPML responses are intercepted locally per engine; no run contacts the real network."
+  ]
+}

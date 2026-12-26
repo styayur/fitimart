@@ -1,0 +1,36 @@
+{
+  "requests": [
+    3,
+    3,
+    3
+  ],
+  "pages": {
+    "feeds/": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "marketplace/?source=RSS&view=compact": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "library/": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "errors": [],
+  "afterConcurrent": 800,
+  "conflictNotice": true,
+  "final": 1400,
+  "renderMs": 1126,
+  "searchMs": 106
+}
