@@ -181,6 +181,10 @@ test("buy now settles exactly one item and preserves the existing bag on success
   const replay = orderService.settle(result.state,catalog,"order1","now","single");
   assert.equal(replay.ok,false);
   assert.equal(replay.state,result.state);
+  const secondClick = orderService.settle(result.state,catalog,"different-id","now","single");
+  assert.equal(secondClick.ok,false);
+  assert.equal(secondClick.state,result.state);
+  assert.equal(orderService.settle(result.state,catalog,"other","now","bag").ok,false);
   const bag = orderService.settle(result.state,catalog,"order2","now");
   assert.equal(bag.totalAtomic,"3000000");
 });

@@ -15,7 +15,7 @@ export function LanguageToggle() {
         value={preference}
         onChange={(event) => setPreference(event.target.value as LanguagePreference)}
       >
-        <option value="auto">{t("settings.languageAuto")}</option>
+        <option value="auto" title={t("settings.languageAuto")}>{t("nav.languageAuto")}</option>
         <option value="en">English</option>
         <option value="zh">简体中文</option>
       </select>

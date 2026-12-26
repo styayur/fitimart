@@ -101,6 +101,56 @@ const check = async (name, fn) => {
     }
   });
   try {
+    await test('Complete order and receipt histories at 100 through 10000 entries', async p => {
+      const results = await p.evaluate(async () => {
+        const rows = [];
+        let session = await s.readMarketplaceState();
+        const initial = session.state;
+        const sample = com.settleOrder({ ...initial, cartProductIds: ['A'] }, [item], 'first', when);
+        for (const count of [100, 1000, 5000, 10000]) {
+          const balance = i => String(BigInt(initial.wallet.balanceAtomic) - BigInt(i) * BigInt(item.priceAtomic));
+          const state = {
+            ...sample.state,
+            wallet: { initialized: true, balanceAtomic: balance(count) },
+            orders: Array.from({ length: count }, (_, i) => ({
+              ...sample.order, id: String(count - i), balanceAfterAtomic: balance(count - i),
+            })),
+            transactions: Array.from({ length: count }, (_, i) => ({
+              ...sample.state.transactions[0], id: String(count - i) + '-0',
+            })),
+          };
+          const row = { count };
+          let start = performance.now();
+          await s.writeMarketplaceState(session.db, session.revision, session.state, state, crypto.randomUUID());
+          session.db.close();
+          row.writeMs = performance.now() - start;
+          start = performance.now();
+          session = await s.readMarketplaceState();
+          row.openMs = performance.now() - start;
+          start = performance.now();
+          const raw = JSON.stringify(s.exportMarketplaceData(session.state));
+          row.exportMs = performance.now() - start;
+          start = performance.now();
+          const restored = s.importMarketplaceData(raw);
+          row.importMs = performance.now() - start;
+          if (restored.warnings.length || JSON.stringify(restored.state) !== JSON.stringify(state)) throw Error('Incomplete history');
+          start = performance.now();
+          const next = com.settleOrder({ ...state, cartProductIds: ['A'] }, [item], 'next', when);
+          await s.writeMarketplaceState(session.db, session.revision, session.state, next.state, crypto.randomUUID());
+          session.db.close();
+          row.settleMs = performance.now() - start;
+          session = await s.readMarketplaceState();
+          if (session.state.orders.length !== count + 1 || session.state.wallet.balanceAtomic !== balance(count + 1)) throw Error('Settlement mismatch');
+          row.backupBytes = new TextEncoder().encode(raw).length;
+          row.storageBytes = (await navigator.storage.estimate()).usage;
+          rows.push(row);
+        }
+        session.db.close();
+        return rows;
+      });
+      assert.equal(results.length, 4);
+      return results;
+    });
     await test('C05 deterministic reset, inclusive bounds, fixed delta and custom ranges', async (p) => {
       const got = await p.evaluate(() => {
         const state = s.createInitialMarketplaceState();
@@ -150,7 +200,7 @@ const check = async (name, fn) => {
       });
       if (tag.endsWith('alpha.1'))
         continue;
-      await test('IndexedDB, receipt, export to fresh profile ' + tag, async (p, c) => {
+      await test('IndexedDB, receipt, export to fresh profile ' + tag, async (p) => {
         const got = await p.evaluate(async (tag) => {
           const old = await import('/' + tag + '/storage.ts'), commerce = await import('/' + tag + '/commerce.ts');
           const x = await old.readMarketplaceState(), before = draws;
