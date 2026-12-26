@@ -1,0 +1,39 @@
+{
+  "rounds": 3,
+  "errors": [],
+  "unexpected": [],
+  "version": "Version 0.2.0",
+  "customReset": true,
+  "discoverySanitizationLanguage": true,
+  "before": {
+    "heap": 18360906,
+    "bytes": 86755
+  },
+  "injectedVisibilityChanges": 2,
+  "offlineCycles": 1,
+  "refreshes": 4,
+  "feedItems": 253,
+  "renderMs": 274,
+  "searchMs": 59,
+  "checkoutMs": [
+    85,
+    96,
+    70
+  ],
+  "receipt": true,
+  "feedNavigation": [
+    "library",
+    "reload",
+    "command palette"
+  ],
+  "copied": "18,079.876544 USD",
+  "after": {
+    "heap": 69384768,
+    "bytes": 535443
+  },
+  "restart": true,
+  "restore": true,
+  "orders": 4,
+  "favoriteToggles": 21,
+  "seconds": 17.78
+}

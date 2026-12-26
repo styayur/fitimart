@@ -5,6 +5,7 @@
 | Public package | Chromium | Firefox | WebKit |
 | --- | --- | --- | --- |
 | rc | [13 groups](evidence/rc-chromium.json) | [13 groups](evidence/rc-firefox.json) | [13 groups](evidence/rc-webkit.json) |
+| stable | [13 groups](evidence/stable-chromium.json) | [13 groups](evidence/stable-firefox.json) | [13 groups](evidence/stable-webkit.json) |
 
 Groups cover wallet draw, competing checkout, failure and retry, receipt, migration interruption, damaged input, compact and storefront browsing, OPML and batch controls, language switching, offline and recovery, and degraded delivery. [Sustained use](SOAK-TEST.md) adds the actual imported product detail route, Ctrl+K and fresh-profile restore. [Native visibility](../../../scripts/check_visibility.py) uses an isolated browser with default focus emulation disabled. It verifies real events in loaded tabs. It does not assert background polling on a hidden page.
 

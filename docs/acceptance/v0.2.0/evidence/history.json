@@ -1,0 +1,37 @@
+{
+  "preserved": [
+    [
+      "v0.2.0-beta.2",
+      true
+    ],
+    [
+      "v0.2.0-beta.1",
+      true
+    ],
+    [
+      "v0.2.0-alpha.4",
+      true
+    ],
+    [
+      "v0.2.0-alpha.3",
+      true
+    ],
+    [
+      "v0.2.0-alpha.2",
+      true
+    ],
+    [
+      "v0.2.0-alpha.1",
+      true
+    ]
+  ],
+  "missing": [],
+  "additions": [
+    "9dc183b097443d0c4dc57ed4a6ba0db40643ce04\trefs/tags/v0.2.0",
+    "dd76ffbba0a0c03eaefd2b7d13d39f0f560fa881\trefs/tags/v0.2.0^{}",
+    "c3473334571e5b353f3427fa177603d223e7d59c\trefs/tags/v0.2.0-rc.1",
+    "22779504dba10b9a8351954a2654110b13b09db6\trefs/tags/v0.2.0-rc.1^{}"
+  ],
+  "rcUnchanged": true,
+  "previousTagsPreserved": true
+}
