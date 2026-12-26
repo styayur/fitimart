@@ -79,11 +79,8 @@ with (
     page.evaluate(
         """() => {for(const c of document.querySelectorAll('.feed-subscription-card')) c.querySelector('.feed-subscription-actions button').click()}"""
     )
-    page.wait_for_function(
-        "() => !Array.from(document.querySelectorAll('.feed-subscription-actions button:first-child')).some(b=>b.disabled)"
-    )
-    page.wait_for_timeout(1000)
     wait_read(page, "market.feedItems.length >= 800")
+    expect(cards.get_by_role("button", name="Refresh", exact=True)).to_have_count(3)
     state = page.evaluate(READ)
     report["afterConcurrent"] = len(state["feedItems"])
     assert len(held) == 3 and 800 <= len(state["feedItems"]) <= 1200 and not state["orders"]
@@ -112,6 +109,9 @@ with (
             page.get_by_label("Search collection").fill("Item 2 0500")
         if path == "feeds/":
             expect(cards).to_have_count(3)
+            expect(cards.get_by_text(re.compile("Z{200}")).first).to_be_visible()
+        else:
+            expect(page.get_by_text(re.compile("Item 2 0500 Z{200}")).first).to_be_visible()
         measures = []
         for w, h in [(360, 800), (390, 844), (768, 1024), (1280, 720), (1920, 1080)]:
             page.set_viewport_size({"width": w, "height": h})

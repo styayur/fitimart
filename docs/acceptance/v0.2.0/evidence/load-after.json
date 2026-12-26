@@ -31,6 +31,6 @@
   "afterConcurrent": 800,
   "conflictNotice": true,
   "final": 1400,
-  "renderMs": 1126,
-  "searchMs": 106
+  "renderMs": 544,
+  "searchMs": 73
 }
