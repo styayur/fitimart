@@ -8,6 +8,11 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
+def check_version(html, expected):
+    labels = re.findall(r'<p class="form-hint settings-version">([^<]+)</p>', html.replace("<!-- -->", ""))
+    assert labels == ["Version " + expected], (labels, expected)
+
+
 def main(archive, root):
     match = re.fullmatch(r"fitimart-v([0-9a-z.-]+)-pages.tar.gz", archive.name)
     assert match, archive
@@ -38,7 +43,7 @@ def main(archive, root):
                     assert asset.startswith("/fitimart/"),asset
                     refs.add(asset.removeprefix("/fitimart/"))
     assert refs and not refs.difference(paths), refs.difference(paths)
-    assert version in (destination/"settings/index.html").read_text(encoding="utf8")
+    check_version((destination/"settings/index.html").read_text(encoding="utf8"), version)
     result = dict(version=version, sha256=digest, files=len(paths), assetReferences=len(refs),
                   bytes=sum((destination/name).stat().st_size for name in paths))
     (root/"manifest.json").write_text(json.dumps(dict(**result, paths=paths),indent=2)+"\n",encoding="utf8")

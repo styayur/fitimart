@@ -42,6 +42,8 @@ def run(pw, base, output, rounds):
 
     def configure(context):
         context.route("**/*", intercept)
+        context.on("response", lambda response: unexpected.append([response.url, response.status])
+                   if response.url.startswith(base) and response.status >= 400 else None)
         context.on("weberror", lambda error: errors.append(str(error.error)))
         page = context.pages[0] if context.pages else context.new_page()
         page.set_default_timeout(12000)
@@ -69,6 +71,8 @@ def run(pw, base, output, rounds):
         go("settings/")
         expect(page.locator(".settings-version")).to_be_visible()
         report["version"] = page.locator(".settings-version").inner_text()
+        assert report["version"] == "Version " + json.loads(Path("package.json").read_text(encoding="utf8"))["version"]
+        expect(button("Save economy settings")).to_be_visible()
         original = market()
         low, high = page.get_by_label("Minimum USD"), page.get_by_label("Maximum USD")
         low.fill("20000")
@@ -225,6 +229,7 @@ def run(pw, base, output, rounds):
         page = configure(ctx)
         go("settings/")
         expect(page.locator(".settings-version")).to_be_visible()
+        expect(button("Export marketplace data")).to_be_visible()
         baseline = market()
         upload = page.locator('input[type="file"]')
         upload.set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"credits":-5}'})
@@ -248,6 +253,9 @@ if __name__ == "__main__":
     parser.add_argument("--subpath",default="")
     parser.add_argument("--rounds",type=int,default=12)
     args = parser.parse_args()
+    args.subpath = args.subpath.strip("/")
+    if args.subpath:
+        args.subpath += "/"
     directory = Path("work/assurance/ui")
     directory.mkdir(parents=True,exist_ok=True)
     with http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handler,directory=str(args.directory))) as server:

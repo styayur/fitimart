@@ -17,7 +17,13 @@ function majorAmountForInput(atomic: string) {
 
 export function SettingsPanel() {
   const { economy, hydrated } = useMarketplace();
-  return hydrated ? <SettingsForm key={JSON.stringify(economy)} /> : null;
+  const { language } = useLanguage();
+  return (
+    <>
+      {hydrated && <SettingsForm key={JSON.stringify(economy)} />}
+      <p className="form-hint settings-version">{language === "zh" ? "版本" : "Version"} {APP_VERSION}</p>
+    </>
+  );
 }
 
 function SettingsForm() {
@@ -199,8 +205,6 @@ function SettingsForm() {
         </div>
         {migrationWarnings.length > 0 && <div className="migration-warning"><strong>{t("settings.migrationWarnings")}</strong><ul>{migrationWarnings.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}</ul></div>}
       </section>
-
-      <p className="form-hint settings-version">{c("Version", "版本")} {APP_VERSION}</p>
     </div>
   );
 }

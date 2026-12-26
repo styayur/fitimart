@@ -84,6 +84,13 @@ jobs:
         run: npm run build
       - name: GitHub Pages subpath acceptance
         run: python tests/pages-subpath.spec.py
+      - name: Verify Pages package before tagging
+        run: |
+          archive="fitimart-v$(node -p 'require("./package.json").version')-pages.tar.gz"
+          tar -C out -czf "$archive" .
+          sha256sum "$archive" > "$archive.sha256"
+          python scripts/check_release.py "$archive" work/verified
+          cp work/verified/manifest.json work/dependency-browser/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
         if: always()
         with:
