@@ -51,6 +51,8 @@ jobs:
           node scripts/check_storage.cjs > work/dependency-browser/storage.json
       - name: Offline browser acceptance and legacy migration (Chromium)
         run: python scripts/check_browser.py
+      - name: Verify purchase, archive navigation, restart and fresh-profile recovery
+        run: python scripts/check_assurance.py out --rounds 3
       - name: Offline browser acceptance (Firefox)
         env:
           FITIMART_BROWSER: firefox
@@ -98,4 +100,5 @@ jobs:
           path: |
             work/dependency-browser/
             work/live-feeds/
+            work/assurance/ui/report.json
           if-no-files-found: warn

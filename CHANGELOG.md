@@ -12,6 +12,7 @@
 
 ### Fixed
 
+- Open purchased feed items from the collection and command palette using the exported detail route. Supply missing dotted prefetch paths in Windows exports.
 - Restore pre-random wallets without redrawing. Recover interrupted initialization without Web Locks and reject inconsistent backups before replacing local data.
 - Keep exact receipt values, currency snapshots and archived feed prices. Avoid duplicate entries and prioritize unseen items in oversized feeds.
 - Preserve Retry-After during cache recovery, retry unsupported conditional requests without validators and retain the full translation input.

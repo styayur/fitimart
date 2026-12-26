@@ -478,7 +478,7 @@ export function LibraryGrid() {
                       </span>
                     </div>
                     <div className="collected-actions">
-                      <Link href={`/marketplace/${p.slug}`}>
+                      <Link href={productHref(p)}>
                         {c("Explore capability", "了解能力")} <ArrowUpRight size={14} />
                       </Link>
                       {entry.receipt ? (

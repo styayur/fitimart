@@ -201,6 +201,21 @@ def run(pw, base, output, rounds):
         peer.close()
         assert len(market()["orders"]) == rounds+1
         assert int(market()["wallet"]["balanceAtomic"]) == 20000000000-(rounds+1)*480000000-123456
+        go("library/")
+        collected = page.locator(".collected-pass").filter(has_text="Dispatch 0001")
+        collected.locator(".collected-actions a").first.click()
+        expect(page.locator("h1")).to_have_text("Dispatch 0001")
+        assert "/marketplace/view/" in page.url and "slug=" in page.url
+        page.reload()
+        expect(page.locator("h1")).to_have_text("Dispatch 0001")
+        go("library/")
+        expect(collected).to_be_visible()
+        page.keyboard.press("Control+k")
+        page.locator(".command-input").fill("Dispatch 0001")
+        page.locator(".command-item").filter(has_text="Dispatch 0001").click()
+        expect(page.locator("h1")).to_have_text("Dispatch 0001")
+        assert "/marketplace/view/" in page.url and "slug=" in page.url
+        report["feedNavigation"] = ["library","reload","command palette"]
         go("dashboard/")
         ctx.grant_permissions(["clipboard-read","clipboard-write"])
         button("Show exact balance").click()
