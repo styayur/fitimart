@@ -4,7 +4,7 @@
 
 | ID | 需求 | 原验收状态 | 独立复核结果 | 源码位置 | 测试位置 | 证据 | 最终状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | IMPLEMENTED_VERIFIED | 包、锁、界面与变更日志一致。S11另验归档 | [源](../../../lib/version.ts) | [测](../../../scripts/check-version.mjs) | [BASELINE](BASELINE.md) | IMPLEMENTED_VERIFIED |
+| C01 | 发行身份统一（package/lock/CHANGELOG/UI/构建/Tag/Release/Pages） | IMPLEMENTED_VERIFIED | 包、锁、界面与变更日志一致。S11另验归档 | [源](../../../lib/version.ts) | [测](../../../scripts/check-version.mjs) | [RELEASE-CHECKLIST](RELEASE-CHECKLIST.md) | IMPLEMENTED_VERIFIED |
 | C02 | 统一验收工具链（dev/build/preview/verify/verify:full/test:browser/test:live） | IMPLEMENTED_VERIFIED | 静态导出、离线三引擎和子路径可复现 | [源](../../../package.json) | [测](../../../.github/workflows/ci.yml) | [BASELINE](BASELINE.md) | VERIFIED_EXISTING |
 | C03 | 存储与跨标签页一致性 | IMPLEMENTED_VERIFIED | 双页写入、通知失效和竞争事务 | [源](../../../lib/storage.ts) | [测](../../../scripts/check_storage.cjs) | [FAULT-INJECTION](FAULT-INJECTION.md) | IMPLEMENTED_VERIFIED |
 | C04 | 账本性能（100/1k/5k/10k） | IMPLEMENTED_VERIFIED | 四档完整账单往返后结算 | [源](../../../lib/commerce.ts) | [测](../../../scripts/check_storage.cjs) | [MIGRATION-RESULTS](MIGRATION-RESULTS.md) | VERIFIED_EXISTING |
@@ -34,7 +34,7 @@
 | Q03 | 故障注入 | IMPLEMENTED_VERIFIED | 事务、迁移与网络故障 | [源](../../../lib/storage.ts) | [测](../../../scripts/check_storage.cjs) | [FAULT-INJECTION](FAULT-INJECTION.md) | IMPLEMENTED_VERIFIED |
 | Q04 | 真实联网验收 | BLOCKED | 纠正契约后真实浏览器复测 | [源](../../../tests/live-feeds.spec.py) | [测](../../../.github/workflows/live-feeds.yml) | [LIVE-FEEDS](LIVE-FEEDS.md) | IMPLEMENTED_VERIFIED |
 | Q05 | 视觉验收 | IMPLEMENTED_VERIFIED | 系统截图及人工查看关键画面 | [源](../../../app/storefront.css) | [测](../../../scripts/check_visual.py) | [INDEPENDENT-AUDIT](INDEPENDENT-AUDIT.md) | VERIFIED_EXISTING |
-| Q06 | 性能对比 | IMPLEMENTED_VERIFIED | beta.2实包及四档订单样本，RC实包另测 | [源](../../../scripts/check_perf.py) | [测](../../../tests/ledger-perf.test.mjs) | [MIGRATION-RESULTS](MIGRATION-RESULTS.md) | VERIFIED_EXISTING |
+| Q06 | 性能对比 | IMPLEMENTED_VERIFIED | beta.2 与 RC 实包五次冷启动及四档订单 | [源](../../../scripts/check_perf.py) | [测](../../../tests/ledger-perf.test.mjs) | [PERFORMANCE](PERFORMANCE.md) | VERIFIED_EXISTING |
 
 | 原门禁 | 本轮证据范围 |
 | --- | --- |

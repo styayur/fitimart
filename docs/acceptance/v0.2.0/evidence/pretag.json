@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-26T06:16:42.174Z",
+  "target": "v0.2.0",
+  "main": "dd76ffbba0a0c03eaefd2b7d13d39f0f560fa881",
+  "pr": 70,
+  "head": "a8af276cfda44033d9c4e4b6982402f8c9e14049",
+  "ci": {
+    "pr": 51906513492,
+    "codeql": 51906510248,
+    "main": 51907301950,
+    "mainCodeql": 51907301281,
+    "live": 51905827549,
+    "liveHead": "b4d318320623665a5ca01240cba0f1f5f78329d0",
+    "pages": 51907301925
+  },
+  "prArtifact": {
+    "version": "0.2.0",
+    "files": 374,
+    "bytes": 8536573,
+    "assetReferences": 31,
+    "head": "e6fa597c5b627d6be4a0df39db3d19a0072d0a3b",
+    "storage": 30,
+    "visual": true,
+    "shots": 33,
+    "failures": [],
+    "groups": [
+      13,
+      13,
+      13
+    ],
+    "recovery": true
+  },
+  "packagePreview": {
+    "files": 374,
+    "bytes": 8536573,
+    "sha256": "036990a2e799612b7a6b4a023da4c7cbb570ac639d3c36d3f460298888ed489d"
+  },
+  "review": {
+    "independentAgents": 2,
+    "requiredGitHubApprovals": 0,
+    "openThreads": 0
+  },
+  "gates": {
+    "S01": "31 required cases in RTM and independent incremental review",
+    "S02": "D01–D18 regression evidence, no outstanding P0–P2",
+    "S03": "30/30 storage checks per engine with matching unchanged source",
+    "S04": "Five tagged inputs plus Mini Market, restart and new profile round trip",
+    "S05": "Fresh live success and preserved provider rate-limit result",
+    "S06": "Security review and unchanged transfer boundaries",
+    "S07": "Public RC verified in three engines and Stable CI in three engines",
+    "S08": "Stable visual, keyboard and accessibility checks, five widths and screenshot review",
+    "S09": "Public RC cold loads and soak, 100–10000 ledger matrix, 1400-item exercise",
+    "S10": "Unit, type, lint, build, verify and CodeQL successful at PR and main",
+    "S11": "Current package, lock, changelog and UI matched. RC downloaded and independently verified. Stable package verified before tag in CI. Public Stable download is a post-tag check.",
+    "S12": "Independent incremental reviews, required verify, squash merge with threads resolved",
+    "S13": "Pages main verified with rollback procedure in RELEASE-CHECKLIST.md"
+  },
+  "mainPreview": {
+    "version": "0.2.0",
+    "sha256": "96bdb0707826ed1cab2b2e160a95db84c456d22f58f6ceaf068616c93d7c598f",
+    "files": 374,
+    "assetReferences": 31,
+    "bytes": 8536573
+  },
+  "preTagPagesSettingsSha256": "c2c96637f956511ab7f2039ff4a547eaeb99b952b28a77b5a70dd40a8fb7e10a"
+}
