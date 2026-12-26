@@ -1,0 +1,10 @@
+# R11 · Trust boundaries
+
+The independent Feed review and the storage review used synthetic documents and local interception for adversarial cases. No sensitive service was contacted. Tests cover [URL and network failures](../../../tests/feed-services.test.mjs), [OPML and discovery](../../../tests/feed-discovery-opml.test.mjs), [DOM rendering](../../../scripts/check_assurance.py) and [damaged imports](MIGRATION-RESULTS.md).
+
+* Non-HTTP schemes, credentials, loopback, private and internal literal addresses, numeric IPv4 spellings and mapped IPv6 are rejected. A controlled 302 was not followed by the browser fetch. A configured proxy was tried separately. Public DNS can resolve or rebind to private hosts. A remote proxy controls its own DNS and redirects. Browser checks cannot guarantee the destination at connection time.
+* DTD and entity declarations in feed and OPML samples fail. Scripts, forms and SVG markup in feed descriptions do not run or become active UI. Imported text is rendered as text. Dangerous links are excluded. Truncated transfers, excessive response bytes and OPML over 2 MiB were exercised.
+* A proxy sees the requested public URL, including any query, and the requesting client. The enabled defaults are documented in [proxy providers](../../PROXY-PROVIDERS.md). Avoid confidential URLs. MyMemory receives requested text and language information. In the default-mode review, a controlled translator received one request after a click. Automatic translation is a separate preference. No paid provider output or raw third-party content is archived here.
+* Backup validation checks structural integrity and consistency before replacement. Backups are plain local files, not signed attestations of authenticity. Release scanning checks common key, token and absolute path patterns plus static asset references. This is a bounded scan.
+
+Review scope includes the P0 queue in [preflight](../preflight/REVIEW-QUEUE.md). Residual DNS, availability, storage quotas and user-supplied proxy trust are operational limits.
