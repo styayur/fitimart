@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import threading
+from time import monotonic
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -95,19 +96,23 @@ def wait_market(page, condition):
     for field in ("cartProductIds", "orders", "transactions", "wallet", "economy", "favoriteProductIds", "watchedConceptIds", "libraryProductIds", "conceptBackingTotals", "topUps", "backings"):
         expression = expression.replace(field + "?.", "market." + field + "?.")
         expression = re.sub(r"\b" + re.escape(field) + r"\b(?!\?)", "market." + field, expression)
-    page.wait_for_function("async () => { const market = await (" + READ + ")(); return market ? (" + expression + ") : false; }")
+    wait_read(page, expression)
 
 
 def wait_read(page, predicate, timeout=30000):
     """Wait until the committed IndexedDB state satisfies a raw predicate over `market`."""
-    page.wait_for_function(
-        "async () => { const market = await (" + READ + ")(); return market ? (" + predicate + ") : false; }",
-        timeout=timeout,
-    )
+    # wait_for_function sees a Promise as truthy before an async predicate resolves.
+    # Evaluate each read to completion before deciding whether to retry.
+    expression = "async () => { const market = await (" + READ + ")(); return !!market && (" + predicate + "); }"
+    deadline = monotonic() + timeout / 1000
+    while not page.evaluate(expression):
+        if monotonic() >= deadline:
+            raise AssertionError(f"Timed out waiting for committed state matching {predicate}")
+        page.wait_for_timeout(50)
 
 
 def main():
-    output = ROOT / "work/dependency-browser"
+    output = Path(os.environ.get("FITIMART_EVIDENCE", ROOT / "work/dependency-browser"))
     output.mkdir(parents=True, exist_ok=True)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=os.environ.get("FITIMART_EXPORT", str(ROOT / "out"))))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -128,6 +133,8 @@ def main():
             response = page.goto(origin + "/", wait_until="networkidle")
             assert response.status == 200
             expect(page.get_by_role("heading", level=1)).to_contain_text("Great ideas")
+            expect(page.locator(".wallet-button")).to_have_attribute("aria-label", re.compile(r"Wallet: .*USD"))
+            wait_read(page, "typeof market.revision === 'string' && market.wallet?.initialized")
             initial_state = page.evaluate(READ)
             initial_balance = int(initial_state["wallet"]["balanceAtomic"])
             assert initial_state["economy"]["initialWealthMode"] == "random", initial_state["economy"]

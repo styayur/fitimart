@@ -195,7 +195,12 @@ def main():
             first_name = first_card.locator("h3").inner_text().strip()
             before = page.evaluate(READ)
             first_card.locator(".quick-add").click()
-            page.wait_for_function("async () => (await (" + READ + ")()).cartProductIds.length === 1")
+            for _ in range(200):
+                if page.evaluate(READ)["cartProductIds"] == [first["productId"]]:
+                    break
+                page.wait_for_timeout(50)
+            else:
+                raise AssertionError("Selected live product was not committed to the bag")
             page.goto(base + "/cart/", wait_until="networkidle")
             expect(page.locator(".bag-item").first).to_contain_text(first_name)
             report["rssProductAddedToBag"] = first_name
