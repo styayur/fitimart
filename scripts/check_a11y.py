@@ -25,8 +25,8 @@ BASE = os.environ.get("FITIMART_A11Y_BASE", "http://localhost:4173")
 SHOT_DIR = os.environ.get("A11Y_SHOT_DIR")
 
 PAGES = ["/", "/marketplace", "/marketplace/openai-api", "/future", "/feeds",
-         "/settings", "/search", "/library", "/cart", "/dashboard"]
-CONTRAST_PAGES = ["/", "/marketplace", "/settings", "/feeds", "/dashboard", "/library"]
+         "/settings", "/search", "/library", "/cart", "/dashboard", "/worlds", "/lab"]
+CONTRAST_PAGES = ["/", "/marketplace", "/settings", "/feeds", "/dashboard", "/library", "/worlds", "/lab"]
 
 failures = []
 findings = []
@@ -177,8 +177,8 @@ def section_a(page):
         page.keyboard.press("Tab")
         stops.append(active_info(page))
     names = [s.get("label", "") for s in stops]
-    expected = ["Fitimart home", "Discover", "Marketplace", "Feeds", "Future market",
-                "My collection", "Search market", "Favorites"]
+    expected = ["Fitimart home", "Market", "Collection", "Search all items", "Submit search",
+                "Search market", "Favorites", "Wallet", "Shopping bag", "Toggle navigation"]
     missing = [e for e in expected if not any(e.lower() in n.lower() for n in names)]
     check("A.tab-order", not missing,
           f"tab sequence reaches key controls; visited={names}; missing={missing}")
@@ -236,7 +236,7 @@ def section_b(page):
 
 
 def section_c(browser):
-    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    ctx = browser.new_context(locale="en-US",viewport={"width": 390, "height": 844})
     page = ctx.new_page()
     page.goto(BASE + "/", wait_until="networkidle")
     toggle = page.locator(".mobile-menu-button")
@@ -245,6 +245,8 @@ def section_c(browser):
     expanded = toggle.get_attribute("aria-expanded")
     check("C.mobile-menu-opens", menu.count() == 1 and expanded == "true",
           f"toggle opens menu (aria-expanded={expanded})")
+    for href in ["/worlds", "/lab", "/feeds", "/settings", "/future", "/library", "/marketplace"]:
+        check("C.link"+href, menu.locator(f'a[href="{href}"],a[href="{href}/"]').is_visible(), "Menu destination "+href)
     shot(page, "a11y-mobile-menu.png")
     page.keyboard.press("Escape")
     check("C.escape-closes-menu", menu.count() == 0, "Escape closes the mobile menu")
@@ -300,7 +302,7 @@ def section_f(page):
 
 
 def section_g(browser):
-    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    ctx = browser.new_context(locale="en-US",viewport={"width": 390, "height": 844})
     page = ctx.new_page()
     for path in ["/", "/marketplace", "/marketplace/openai-api"]:
         page.goto(BASE + path, wait_until="networkidle")
@@ -384,7 +386,7 @@ def section_i(page):
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        ctx = browser.new_context(locale="en-US",viewport={"width": 1280, "height": 720})
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))

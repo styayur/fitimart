@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite this software and specify the scenario version and seed."
+title: "Fitimart"
+type: software
+version: "0.3.0"
+authors:
+  - name: "styayur"
+repository-code: "https://github.com/styayur/fitimart"
+license: MPL-2.0

@@ -1,5 +1,6 @@
 import type { FeedContentType, FeedItem, FeedSubscription } from "@/types/feed";
 import type { Product, ProductType } from "@/types/marketplace";
+import { quote, type Rule } from "./value.ts";
 import { stableHash } from "./feed/url.ts";
 
 const TYPE_BY_CATEGORY: Record<FeedContentType, ProductType> = {
@@ -13,14 +14,15 @@ const TYPE_BY_CATEGORY: Record<FeedContentType, ProductType> = {
 
 export class CatalogService {
   /** Curated products stay separate from imported and user-created records while sharing one typed storefront view. */
-  list(curated: Product[], subscriptions: FeedSubscription[], items: FeedItem[], libraryProductIds: string[] = []): Product[] {
+  list(curated: Product[], subscriptions: FeedSubscription[], items: FeedItem[], libraryProductIds: string[] = [], rule?: Rule): Product[] {
+    const retained = new Set(libraryProductIds);
     const subscriptionMap = new Map(subscriptions.map((subscription) => [subscription.id, subscription]));
     const imported = items.flatMap((item) => {
       const subscription = subscriptionMap.get(item.subscriptionId);
       if (!subscription) {
-        return libraryProductIds.includes(item.productId) ? [this.importedProduct(item, item.archivedPriceAtomic ?? "0", "Archived feed item", item.stableKey.split("::")[0], item.sourceLanguage)] : [];
+        return retained.has(item.productId) ? [this.importedProduct(item, item.archivedPriceAtomic ?? "0", "Archived feed item", item.stableKey.split("::")[0], item.sourceLanguage)] : [];
       }
-      if (!subscription.enabled && !libraryProductIds.includes(item.productId)) return [];
+      if (!subscription.enabled && !retained.has(item.productId)) return [];
       return [this.importedProduct(item, subscription.priceAtomic, subscription.title, subscription.feedUrl, item.sourceLanguage)];
     });
     const seen = new Set<string>();
@@ -28,7 +30,7 @@ export class CatalogService {
       if (seen.has(product.id)) return false;
       seen.add(product.id);
       return true;
-    });
+    }).map(p => rule ? {...p, priceAtomic:quote(p,rule)} : p);
   }
 
   importedProduct(item: FeedItem, priceAtomic: string, feedTitle: string, feedUrl: string, sourceLanguage?: string): Product {

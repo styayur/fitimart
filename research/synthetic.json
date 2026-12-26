@@ -1,0 +1,22 @@
+{
+  "session": "synthetic-001",
+  "provenance": "synthetic",
+  "scenario": {
+    "version": 1,
+    "rule": { "mode": "uniform", "seed": "coast", "uniformAtomic": "125000", "percent": 100 },
+    "wealthAtomic": "500000",
+    "hideSource": true,
+    "order": "random",
+    "limit": 2
+  },
+  "snapshot": [
+    { "id": "a", "name": "Dune", "provider": "Synthetic A", "type": "ARTWORK", "priceAtomic": "1000000" },
+    { "id": "b", "name": "Rain", "provider": "Synthetic B", "type": "ARTICLE", "priceAtomic": "2000000" },
+    { "id": "c", "name": "Sea", "provider": "Synthetic C", "type": "FICTION", "priceAtomic": "0" }
+  ],
+  "events": [
+    { "kind": "choose", "id": "a" },
+    { "kind": "remove", "id": "a" },
+    { "kind": "choose", "id": "b" }
+  ]
+}

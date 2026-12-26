@@ -36,6 +36,12 @@ export function settleOrder(
           quantity: quantityFor(state.cartQuantities, productId),
           unitPriceAtomic: product.priceAtomic,
           originKind: product.origin.kind,
+          snapshot: {
+            type: product.type, provider: product.provider, description: product.description,
+            origin: product.origin,
+            ...(product.documentationUrl && { documentationUrl: product.documentationUrl }),
+            ...(product.covers && { covers: product.covers }),
+          },
         }]
       : [];
   });

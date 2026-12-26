@@ -14,10 +14,10 @@ function windowStorage(): ReadStatusStorage | undefined {
 }
 
 /** Sidecar read-status store. Kept outside the persisted marketplace schema so v2 exports stay valid. */
-export function loadReadStatus(storage: ReadStatusStorage | undefined = windowStorage()): ReadStatusMap {
+export function loadReadStatus(storage: ReadStatusStorage | undefined = windowStorage(), world = "default"): ReadStatusMap {
   if (!storage) return {};
   try {
-    const raw = storage.getItem(READ_STATUS_STORAGE_KEY);
+    const raw = storage.getItem(world==="default"?READ_STATUS_STORAGE_KEY:READ_STATUS_STORAGE_KEY+"."+world);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
@@ -31,10 +31,10 @@ export function loadReadStatus(storage: ReadStatusStorage | undefined = windowSt
   }
 }
 
-export function saveReadStatus(map: ReadStatusMap, storage: ReadStatusStorage | undefined = windowStorage()): void {
+export function saveReadStatus(map: ReadStatusMap, storage: ReadStatusStorage | undefined = windowStorage(), world = "default"): void {
   if (!storage) return;
   try {
-    storage.setItem(READ_STATUS_STORAGE_KEY, JSON.stringify(map));
+    storage.setItem(world==="default"?READ_STATUS_STORAGE_KEY:READ_STATUS_STORAGE_KEY+"."+world, JSON.stringify(map));
   } catch {
     // Quota or privacy mode: read status is best-effort sidecar data and must never surface as an error.
   }

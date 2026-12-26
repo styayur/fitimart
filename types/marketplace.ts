@@ -10,6 +10,7 @@ import type {
 export type ProductStatus = "NOW" | "FUTURE";
 
 export type ProductType =
+  | "ARTWORK" | "CONCEPT" | "EXPERIENCE" | "PUBLIC_GOOD" | "FICTION" | "GENERIC"
   | "API"
   | "TOKEN"
   | "EXTENSION"
@@ -66,7 +67,10 @@ export type ProductOrigin =
       creatorId: string;
     };
 
+export type Cover = { kind: "original" | "open" | "user"; src: string; source: string; license: string };
 export interface Product {
+  covers?: Cover[];
+  edition?: { titleZh: string; descriptionZh: string; medium: string };
   id: string;
   slug: string;
   name: string;
@@ -164,6 +168,7 @@ export interface MarketOrder {
     name: string;
     quantity: number;
     unitPriceAtomic: AtomicAmount;
+    snapshot?: Pick<Product,"type"|"provider"|"description"|"origin"|"documentationUrl"|"covers">;
     originKind: ProductOrigin["kind"];
   }[];
 }
@@ -220,6 +225,10 @@ export interface TranslationCacheRecord {
 
 /** Version 2 is the first Fitimart schema. Legacy Mini Market data is migrated, never discarded. */
 export interface PersistedMarketplaceState {
+  world?: import("../lib/worlds").World;
+  parked?: PersistedMarketplaceState[];
+  artwork?: { productId: string; src: string }[];
+  shelves?: { name: string; ids: string[] }[];
   schemaVersion: 2;
   wallet: WalletState;
   economy: EconomySettings;

@@ -17,7 +17,7 @@ export function ProductActions({ product }: { product: Product }) {
   return (
     <div className="detail-purchase">
       <div className="detail-token-price">
-        {formatMoney(product.priceAtomic, economy, language)} <small>{c("simulated content pass", "模拟内容通行证")}</small>
+        {formatMoney(product.priceAtomic, economy, language)} <small>{c("simulated", "模拟价格")}</small>
       </div>
       <div className="detail-actions">
         <button className="button button-primary button-lg" disabled={!hydrated || inCart} onClick={() => addToCart(product.id)}>
@@ -41,14 +41,14 @@ export function ProductActions({ product }: { product: Product }) {
       <p className="detail-demo-note">
         {product.origin.kind === "RSS"
           ? c("Collect a simulated pass for this feed item. No provider access, paid content, or ownership is transferred.", "收藏该订阅内容的模拟通行证。不会转移任何服务访问权、付费内容或所有权。")
-          : c("Collect a demo pass. Real API usage and provider access are purchased separately.", "收藏一张体验通行证。真实 API 用量与服务访问权限需向提供商另外购买。")}
+          : c("Simulation only. No payment, ownership or service access.", "仅供模拟，不涉及真实付款、所有权或服务权益。")}
       </p>
       {libraryProductIds.includes(product.id) && (
         <Link className="collection-owned" href="/library"><Check size={13} /> {c("Already in your collection", "已收入收藏库")}</Link>
       )}
       {product.documentationUrl && (
         <a className="official-link" href={product.documentationUrl} target="_blank" rel="noreferrer">
-          {product.origin.kind === "RSS" ? c("Open original source", "打开原始来源") : c("Official provider documentation", "提供商官方文档")} <ExternalLink size={12} />
+          {product.origin.kind === "RSS" ? c("Open original source", "打开原始来源") : c("Original source", "原始来源")} <ExternalLink size={12} />
         </a>
       )}
     </div>

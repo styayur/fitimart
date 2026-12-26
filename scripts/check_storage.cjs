@@ -20,14 +20,15 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd
 const target = process.argv[2] || 'work';
 if (!/^(work|[a-f0-9]{7,40})$/.test(target))
   throw Error('expected work or source SHA');
-const tags = ['v0.2.0-alpha.1', 'v0.2.0-alpha.3', 'v0.2.0-alpha.4', 'v0.2.0-beta.1', 'v0.2.0-beta.2'];
+const tags = ['v0.2.0-alpha.1', 'v0.2.0-alpha.3', 'v0.2.0-alpha.4', 'v0.2.0-beta.1', 'v0.2.0-beta.2', 'v0.2.0'];
 const sources = {}, report = { target, head: git('rev-parse', target === 'work' ? 'HEAD' : target), tags: {}, sha256: {}, engine, node: process.version, tests: [] };
 for (const tag of [target, ...tags]) {
   if (tag !== target)
     report.tags[tag] = git('rev-parse', tag + '^{commit}');
   const files = ['money', 'storage', 'commerce'];
+  if (tag === 'v0.2.0') files.push('services/wallet-service','feed/url');
   if (tag === target)
-    files.push('services/wallet-service', 'feed/url', 'tab-sync', 'catalog-service', 'format');
+    files.push('services/wallet-service', 'worlds', 'value', 'feed/url', 'tab-sync', 'catalog-service', 'format');
   for (const name of files) {
     const file = 'lib/' + name + '.ts';
     const raw = tag === 'work' ? fs.readFileSync(file, 'utf8') : git('show', tag + ':' + file);

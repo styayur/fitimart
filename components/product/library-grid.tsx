@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useMarketplace } from "@/components/providers/marketplace-provider";
 import { useLanguage } from "@/components/providers/language-provider";
+import { Cover } from "./cover";
 import { ProductIcon } from "@/components/product/product-icon";
 import { FavoriteButton } from "@/components/product/favorite-button";
 import { productHref } from "@/lib/links";
@@ -41,6 +42,7 @@ const DAY_WINDOWS = [
 
 export function LibraryGrid() {
   const {
+    world, shelves, editShelf,
     libraryProductIds,
     favoriteProductIds,
     products,
@@ -61,12 +63,12 @@ export function LibraryGrid() {
   const [ownership, setOwnership] = useState<OwnershipFilter>("ALL");
   const [publishWindow, setPublishWindow] = useState("");
   const [sort, setSort] = useState<LibrarySort>("collected-newest");
-  const [readStatus, setReadStatus] = useState<ReadStatusMap>(() => loadReadStatus());
+  const [readStatus, setReadStatus] = useState<ReadStatusMap>(() => loadReadStatus(undefined,world.id));
 
   const toggleRead = (productId: string, next: boolean) => {
     setReadStatus((previous) => {
       const updated = { ...previous, [productId]: next };
-      saveReadStatus(updated);
+      saveReadStatus(updated,undefined,world.id);
       return updated;
     });
   };
@@ -90,7 +92,9 @@ export function LibraryGrid() {
     () => allEntries.filter((entry) => entry.product.origin.kind === "RSS"),
     [allEntries],
   );
-  const baseEntries = tab === "collection" ? collectionEntries : archiveEntries;
+  const [shelf,setShelf] = useState("");
+  const selected = shelves.find(s=>s.name===shelf);
+  const baseEntries = tab === "archive" ? archiveEntries : selected ? collectionEntries.filter(e=>selected.ids.includes(e.product.id)) : collectionEntries;
 
   const sourceValues = useMemo(() => librarySourceValues(baseEntries), [baseEntries]);
   const typeValues = useMemo(
@@ -116,6 +120,7 @@ export function LibraryGrid() {
     publishWindow !== "";
 
   const resetFilters = () => {
+    setShelf("");
     setQuery("");
     setSource("ALL");
     setType("ALL");
@@ -236,7 +241,7 @@ export function LibraryGrid() {
         <span className="section-overline">
           {c("Collected, with curiosity", "把好奇心，变成收藏")}
         </span>
-        <h1>{c("Your capability collection.", "你的能力收藏库。")}</h1>
+        <h1>{c("Your collection", "我的收藏库")}</h1>
         <p>
           {c(
             "A shelf of possibilities. Demo passes do not activate real provider services.",
@@ -248,6 +253,14 @@ export function LibraryGrid() {
         <div className="skeleton" style={{ height: 300 }} />
       ) : (
         <>
+          {tab==="collection"&&<div className="ax-line">
+            <label>{c("Collection","集合")}<select value={shelf} onChange={e=>setShelf(e.target.value)}>
+              <option value="">{c("All purchases","全部已购")}</option>
+              {shelves.map(s=><option key={s.name}>{s.name}</option>)}
+            </select></label>
+            <button className="button" onClick={()=>{const name=prompt(c("Collection name (up to 60 characters)","集合名称（最多 60 字）"))?.trim();if(name&&name.length<=60)editShelf(name)}}>{c("New collection","新建集合")}</button>
+            {selected&&<button className="button" onClick={()=>{if(confirm(c("Delete group and keep purchases?","删除分组并保留已购商品？"))){editShelf(shelf,undefined,true);setShelf("")}}}>{c("Delete group","删除分组")}</button>}
+          </div>}
           <div className="library-toolbar">
             <div className="library-tabs">
               <button
@@ -410,8 +423,8 @@ export function LibraryGrid() {
                   <h2>{c("Make room for your next idea.", "给下一个好点子，留个位置。")}</h2>
                   <p>
                     {c(
-                      "Your purchased capability passes will appear here.",
-                      "购买后的能力通行证会出现在这里。",
+                      "Your purchases will appear here.",
+                      "购买后的商品会出现在这里。",
                     )}
                   </p>
                   <Link className="button button-primary" href="/marketplace">
@@ -455,8 +468,8 @@ export function LibraryGrid() {
                   p.origin.kind === "RSS" ? p.origin.originalUrl : undefined;
                 return (
                   <article className="collected-pass" key={p.id}>
+                    <Cover product={p}/>
                     <div className="card-topline">
-                      <ProductIcon name={p.icon} large size={32} />
                       <span className="badge badge-live">{c("Collected", "已收藏")}</span>
                       <FavoriteButton productId={p.id} label={false} />
                     </div>
@@ -477,9 +490,10 @@ export function LibraryGrid() {
                           : "—"}
                       </span>
                     </div>
+                    {shelves.map(s=><label key={s.name} className="shelf-check"><input type="checkbox" checked={s.ids.includes(p.id)} onChange={()=>editShelf(s.name,p.id)} /> {s.name}</label>)}
                     <div className="collected-actions">
                       <Link href={productHref(p)}>
-                        {c("Explore capability", "了解能力")} <ArrowUpRight size={14} />
+                        {c("View item", "查看商品")} <ArrowUpRight size={14} />
                       </Link>
                       {entry.receipt ? (
                         <Link href="/dashboard">
