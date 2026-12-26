@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0-rc.1",
+  "files": 374,
+  "bytes": 8536583,
+  "assetReferences": 31,
+  "head": "9e4a76865aa74a681c220e7d55836d9f83aca1bd",
+  "storage": 30,
+  "visual": true,
+  "shots": 33,
+  "failures": [],
+  "groups": [
+    13,
+    13,
+    13
+  ],
+  "recovery": true
+}

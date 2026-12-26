@@ -1,0 +1,265 @@
+{
+  "ok": false,
+  "baseUrl": "http://127.0.0.1:46573",
+  "feeds": [
+    {
+      "url": "https://hnrss.org/frontpage",
+      "title": "Hacker News RSS",
+      "state": {
+        "subscriptionId": "feed-sub-bc0jyj9tbcac",
+        "status": "DEGRADED",
+        "lastAttemptAt": "2026-12-26T05:39:19.910Z",
+        "lastSuccessAt": "2026-12-26T05:39:22.517Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:22.521Z",
+        "importedCount": 20,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "cors-dev",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "proxy"
+      },
+      "format": "RSS",
+      "count": 20,
+      "matched": true,
+      "attempts": [
+        "direct",
+        "cors-dev"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://github.blog/feed/",
+      "title": "GitHub Blog RSS",
+      "state": {
+        "subscriptionId": "feed-sub-1qce5oj1pn5a2p",
+        "status": "DEGRADED",
+        "lastAttemptAt": "2026-12-26T05:39:23.757Z",
+        "lastSuccessAt": "2026-12-26T05:39:23.969Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:23.994Z",
+        "importedCount": 10,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "cors-dev",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "proxy"
+      },
+      "format": "RSS",
+      "count": 10,
+      "matched": true,
+      "attempts": [
+        "direct",
+        "cors-dev"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://daringfireball.net/feeds/json",
+      "title": "Daring Fireball JSON Feed",
+      "state": {
+        "subscriptionId": "feed-sub-1go8m4g1gepl18",
+        "status": "DEGRADED",
+        "lastAttemptAt": "2026-12-26T05:39:25.057Z",
+        "lastSuccessAt": "2026-12-26T05:39:25.244Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:25.255Z",
+        "importedCount": 48,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "cors-dev",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "proxy"
+      },
+      "format": "JSON_FEED",
+      "count": 48,
+      "matched": true,
+      "attempts": [
+        "direct",
+        "cors-dev"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://github.com/atom/atom/releases.atom",
+      "title": "Atom Releases Feed",
+      "state": {
+        "subscriptionId": "feed-sub-740p1o1w5b2pp",
+        "status": "DEGRADED",
+        "lastAttemptAt": "2026-12-26T05:39:27.690Z",
+        "lastSuccessAt": "2026-12-26T05:39:29.198Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:29.222Z",
+        "importedCount": 10,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "cors-dev",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "proxy"
+      },
+      "format": "ATOM",
+      "count": 10,
+      "matched": true,
+      "attempts": [
+        "direct",
+        "cors-dev"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://sspai.com/feed",
+      "title": "少数派",
+      "state": {
+        "subscriptionId": "feed-sub-10odufe1mg4i95",
+        "status": "READY",
+        "lastAttemptAt": "2026-12-26T05:39:31.074Z",
+        "lastSuccessAt": "2026-12-26T05:39:31.678Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:31.684Z",
+        "importedCount": 10,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "direct",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "direct"
+      },
+      "format": "RSS",
+      "count": 10,
+      "matched": true,
+      "attempts": [
+        "direct"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://blog.rust-lang.org/feed.xml",
+      "title": "Rust Blog",
+      "state": {
+        "subscriptionId": "feed-sub-y0bust50be3a",
+        "status": "READY",
+        "lastAttemptAt": "2026-12-26T05:39:33.457Z",
+        "lastSuccessAt": "2026-12-26T05:39:33.549Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:33.583Z",
+        "importedCount": 10,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "direct",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "direct"
+      },
+      "format": "ATOM",
+      "count": 10,
+      "matched": true,
+      "attempts": [
+        "direct"
+      ],
+      "http": [
+        200
+      ]
+    },
+    {
+      "url": "https://www.jsonfeed.org/feed.json",
+      "title": "JSON Feed",
+      "state": {
+        "subscriptionId": "feed-sub-192n0w02bg467",
+        "status": "READY",
+        "lastAttemptAt": "2026-12-26T05:39:35.173Z",
+        "lastSuccessAt": "2026-12-26T05:39:35.514Z",
+        "failureCount": 0,
+        "lastFailure": null,
+        "nextAttemptAt": "2026-12-26T06:39:35.518Z",
+        "importedCount": 2,
+        "updatedCount": 0,
+        "unchangedCount": 0,
+        "usedCache": false,
+        "truncated": false,
+        "sourceHasMore": false,
+        "proxyId": "direct",
+        "notModified": null,
+        "cachedAt": null,
+        "deliveryPath": "direct"
+      },
+      "format": "JSON_FEED",
+      "count": 2,
+      "matched": true,
+      "attempts": [
+        "direct"
+      ],
+      "http": [
+        200
+      ]
+    }
+  ],
+  "proxies": [
+    {
+      "id": "cors-dev",
+      "status": 200,
+      "contentType": "application/xml; charset=utf-8",
+      "ok": true
+    },
+    {
+      "id": "cors-tools",
+      "status": 200,
+      "contentType": "application/xml; charset=utf-8",
+      "ok": true
+    }
+  ],
+  "translation": {
+    "ok": false,
+    "provider": "MyMemory",
+    "error": "Translation service returned HTTP 429."
+  },
+  "utc": "2026-12-26T05:39:16.721228+00:00",
+  "marketplaceRssProducts": 110,
+  "persistedPurchase": "25000000",
+  "purchasedSource": "https://hnrss.org/frontpage",
+  "injectedFailures": {
+    "requestsBlocked": 4,
+    "withCache": "STALE",
+    "withoutCache": "BACKOFF"
+  },
+  "failures": [
+    "MyMemory"
+  ]
+}

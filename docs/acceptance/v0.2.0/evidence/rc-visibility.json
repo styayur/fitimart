@@ -1,0 +1,17 @@
+{
+  "version": "版本 0.2.0-rc.1",
+  "events": [
+    "hidden",
+    "visible",
+    "hidden",
+    "visible",
+    "hidden",
+    "visible",
+    "hidden",
+    "visible",
+    "hidden",
+    "visible"
+  ],
+  "engine": "153.0.8010.12",
+  "errors": []
+}
