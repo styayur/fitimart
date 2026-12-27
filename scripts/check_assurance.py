@@ -222,7 +222,12 @@ def run(pw, base, output, rounds):
         button("Copy exact amount").click()
         expect(button("Copied")).to_be_visible()
         copied = page.evaluate("navigator.clipboard.readText()")
-        assert copied == page.locator(".wallet-value").inner_text() and ".876544" in copied
+        # A prefetched dashboard can retain a hidden, unhydrated wallet.
+        balance = page.locator(".wallet-card:visible .wallet-value")
+        expect(balance).to_have_count(1)
+        expect(balance).to_be_visible()
+        assert copied == balance.inner_text() and ".876544" in copied
+        expect(balance).to_have_attribute("aria-label", copied)
         report["copied"] = copied
         go("settings/")
         with page.expect_download() as download:
