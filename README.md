@@ -121,3 +121,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Report ex
 ## License
 
 [Mozilla Public License 2.0](LICENSE). Third-party names and feed content remain subject to their owners' rights and terms.
+
+[Additional AGPL option for selected application files](APPLICATION-LICENSE.md)

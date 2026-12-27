@@ -1,0 +1,468 @@
+{
+  "baseline": "cd04ec639620d7d8f75792e46cefa64dc01123df",
+  "spdxExpression": "AGPL-3.0-only OR MPL-2.0",
+  "scope": "Original application code exclusively owned by styayur in the listed Git blobs only",
+  "excluded": "feed materials, translations, generated or unverified changes, reusable UI, third-party names, fonts and data",
+  "files": [
+    {
+      "path": "app/axiology.css",
+      "blob": "cae3abcf4cfba1724a110259826b69c736485899",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "app/categories/[slug]/page.tsx",
+      "blob": "5acb8df7339cabbea3856a6d4c164f4ed101bf66",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/concepts/[id]/page.tsx",
+      "blob": "122b237ae2115974cbe7a6eabcfa8e7c29141d54",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/concepts/new/page.tsx",
+      "blob": "27bc0894f667ea8e8ed50406e46afde815e2d77a",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/concepts/page.tsx",
+      "blob": "947a6ade9f99c9be55d3ff884c364901db613cae",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/dashboard/page.tsx",
+      "blob": "4c1647e2939cdd48a5031f3b37447d35709265f0",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/error.tsx",
+      "blob": "56e45afd73cd10ded52aaa0f351a314526f0d2f1",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/favorites/page.tsx",
+      "blob": "e7f3bcf7bd053978a7ecb13be2749fb5bbecd3f9",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/feeds/page.tsx",
+      "blob": "35a8778e8a896191f3064c7e3544015523560b0f",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e"
+      ]
+    },
+    {
+      "path": "app/future/page.tsx",
+      "blob": "c2cb6b188738bd099db29bac74992a187fe96165",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/globals.css",
+      "blob": "6fe63105c848ff60812bc215c64d0fcdfd127b4a",
+      "history": [
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692",
+        "04f51728c50c6d08ddc72cb7f0ecfddcb2da05f3"
+      ]
+    },
+    {
+      "path": "app/lab/page.tsx",
+      "blob": "fb74e7cd12cc24ad1c76955873edce09f64daf58",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "app/loading.tsx",
+      "blob": "2e59155534ce9f84716c0637bde8cd5a6f504157",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/manifesto/page.tsx",
+      "blob": "e7a38dd592ff95fb16703bf3b6a6a24448575fd8",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/marketplace/[id]/page.tsx",
+      "blob": "20c2a81d8141983a71677d87dc9ede014999392d",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/marketplace/view/page.tsx",
+      "blob": "e4db900ad666b9b2843b323bde5ba4357ced3dc4",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e"
+      ]
+    },
+    {
+      "path": "app/search/page.tsx",
+      "blob": "86392cb309cfaedfc7997025f6f37fbf18541f9e",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/settings/page.tsx",
+      "blob": "43b5f8ed22b7dc5c43e0410a56d25b801bdeeaeb",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "app/worlds/page.tsx",
+      "blob": "ad9ef122adf9a2103ff59cf0bade42c188bd9bd7",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "components/concept/concept-actions.tsx",
+      "blob": "2c59f5c4af91f9b68c31baf53e52052895bcc988",
+      "history": [
+        "704f9446a0ed20b436ce45c9ce807914fe4185da",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/concept/concept-card.tsx",
+      "blob": "910143a5f2ca193e25c6cb4f12ca177eb6be3c79",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/concept/concept-detail.tsx",
+      "blob": "59c7a2800d0dd868a55149865057aaa61c619517",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/concept/concept-index.tsx",
+      "blob": "7b2ad355f5a41be3cc810bf02294c2ed23d1ecab",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/concept/concept-lab.tsx",
+      "blob": "0b166f9da8d121ccecfbec21d4bd063c67b6a2f7",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/concept/watch-button.tsx",
+      "blob": "1d26d1d94af42a5b63b46b53f2cc36975f1224fe",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/dashboard/dashboard-stats.tsx",
+      "blob": "07e132837bf2ca94d8e25d99a00bfb216cc65fa0",
+      "history": [
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "57bb18c93be5b8faedc131705002f1cc23ff1d82",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/dashboard/settings-panel.tsx",
+      "blob": "903612673e0640fedb26874a59f1730575ed7b7f",
+      "history": [
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "57bb18c93be5b8faedc131705002f1cc23ff1d82",
+        "704f9446a0ed20b436ce45c9ce807914fe4185da",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/feed/feed-product-detail.tsx",
+      "blob": "a8ba61904c831187f27df7b65ed48d474fe6158e",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e"
+      ]
+    },
+    {
+      "path": "components/feed/translatable-text.tsx",
+      "blob": "08575c5fc9ccc4420ca75b30f9a2dc79775081e5",
+      "history": [
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e"
+      ]
+    },
+    {
+      "path": "components/layout/command-palette.tsx",
+      "blob": "12bfb5fd7b2ab4f07b783c539ab82a8ceb752cfa",
+      "history": [
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/layout/language-toggle.tsx",
+      "blob": "1daa54993a9eeef4160b6ff2a92eefe795dc9fa2",
+      "history": [
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/layout/navbar.tsx",
+      "blob": "74877ee2e61c9fdc48489cf2a5ecadfc8e5939e9",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/marketplace/future-market.tsx",
+      "blob": "41ada32b7e8845952432792a23284f5fe02f5471",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/marketplace/market-heading.tsx",
+      "blob": "328709a321ff1a1f3bf0b23d37d8149e4b4f8c14",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "e014ea96245577b946eda61fade9123a2aa0314f"
+      ]
+    },
+    {
+      "path": "components/marketplace/marketplace-browser.tsx",
+      "blob": "1771cae93ffdb0845c662f04521f33f76cd4c2bd",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/marketplace/rule-fields.tsx",
+      "blob": "e875df4349bb28b2c0dec5fe60db1e37de80c246",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "components/marketplace/search-experience.tsx",
+      "blob": "734c2cfb7623f25bddb305432c17f2ad66164548",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/cart-view.tsx",
+      "blob": "6141e0add497dfa8f48d2164bb589940b9fa60aa",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/checkout-view.tsx",
+      "blob": "85fc8b2e410a84f9ac43eccbf3b68a6aeb684492",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "704f9446a0ed20b436ce45c9ce807914fe4185da",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/cover-editor.tsx",
+      "blob": "dfd7456f61cc1a44f4aa605e36ee199db63783c2",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "components/product/cover.tsx",
+      "blob": "92adfa30d9149af6b05618ca37cff95a6e32da32",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "components/product/detail.tsx",
+      "blob": "d20a0035423349d16834943731f5a4a0d122e3ff",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a"
+      ]
+    },
+    {
+      "path": "components/product/favorite-button.tsx",
+      "blob": "287b4e0da75e54046e73909ee3ed4544518e5e8e",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/favorites-view.tsx",
+      "blob": "b1023d8c9b91149ed0f5841b1e8918912478b0b8",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/library-grid.tsx",
+      "blob": "ee46b4c0253e8377e4888339ee8b70defc180cb3",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/price-display.tsx",
+      "blob": "77b923c4382089a1b28159d0b37ba9015389c014",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e"
+      ]
+    },
+    {
+      "path": "components/product/product-actions.tsx",
+      "blob": "085d4ea5c1e3e54ae17103fd9ab57fa2c2fe7133",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "22779504dba10b9a8351954a2654110b13b09db6",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/product-badges.tsx",
+      "blob": "5db8e7dcbc6fb58f898a5ee43df5f491923a23f7",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/product-card.tsx",
+      "blob": "27117b066a49c28a05614ac845b8f551d85a13fb",
+      "history": [
+        "1464ce3f501ad8105f8f6f60f38f728298a3c82a",
+        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "045fb3c3656c029c695932162f6de493c0359a5e",
+        "e014ea96245577b946eda61fade9123a2aa0314f",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    },
+    {
+      "path": "components/product/product-icon.tsx",
+      "blob": "ac711b25305498a81b61c112b0e99a9d93363328",
+      "history": [
+        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+        "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    }
+  ]
+}
