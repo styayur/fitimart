@@ -121,3 +121,5 @@ npm start
 ## 许可证
 
 [Mozilla Public License 2.0](LICENSE)。第三方名称、订阅源及其内容仍受各自权利人与条款约束。
+
+[指定应用文件的 AGPL 许可选项](APPLICATION-LICENSE.md)
