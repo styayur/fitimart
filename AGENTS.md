@@ -47,7 +47,6 @@ Authoritative CI entrypoints:
 - `.github/workflows/ci.yml` — Fitimart CI
 - `.github/workflows/deploy-pages.yml` — Deploy Fitimart to GitHub Pages
 - `.github/workflows/live-feeds.yml` — Live feed and translation acceptance
-- `.github/workflows/portfolio-gate.yml` — Portfolio Evidence Gate
 - `.github/workflows/release.yml` — Publish Fitimart release
 
 Platform-specific, real-device, signing, paid-provider and Windows-native tests must run on their appropriate runners. A Linux Codespace result is not evidence for those tests.
@@ -56,7 +55,7 @@ Platform-specific, real-device, signing, paid-provider and Windows-native tests 
 
 - Do not force-push, bypass rulesets, overwrite existing releases/tags/signatures or delete audit evidence.
 - Major dependency and public-contract changes require compatibility evidence and an explicit maintainer decision.
-- Use the portfolio evidence gate for PR risk classification and exact-head verification.
+- Verify the current PR head with repository-native CI and GitHub Rulesets. The portfolio Evidence Gate is retired.
 
 <!-- portfolio-governance:stable-rules:end -->
 
