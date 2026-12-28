@@ -51,7 +51,7 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # originally v5, v5.0.0
       - name: Link the staged site to this source revision
-        uses: styayur/portfolio-governance/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
+        uses: styayur/pfgav/actions/pages@7ee9c3edb9829c1c8d81e135580f819583f7d179
         with:
           directory: ./out
       - name: Upload Pages artifact

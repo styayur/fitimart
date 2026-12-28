@@ -56,7 +56,7 @@ jobs:
       - name: Verify archived version and subpath assets
         run: python3 scripts/check_release.py "release/fitimart-$GITHUB_REF_NAME-pages.tar.gz" work/verified
 
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: release
           inputs: |
@@ -82,7 +82,7 @@ jobs:
         with:
           name: release-${{ github.run_id }}-${{ github.run_attempt }}
           path: release
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: release
@@ -115,7 +115,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$SOURCE_SHA"
           cd release
           sha256sum --check --strict "fitimart-${GITHUB_REF_NAME}-pages.tar.gz.sha256"
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: preflight
           directory: release
@@ -139,7 +139,7 @@ jobs:
           esac
           gh release create "$GITHUB_REF_NAME" "release/$archive" "release/$archive.sha256" \
             --verify-tag --generate-notes --title "$title" "${args[@]}"
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: published
           directory: release
