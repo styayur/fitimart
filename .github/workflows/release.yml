@@ -56,6 +56,12 @@ jobs:
       - name: Verify archived version and subpath assets
         run: python3 scripts/check_release.py "release/fitimart-$GITHUB_REF_NAME-pages.tar.gz" work/verified
 
+      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          directory: release
+          inputs: |
+            package-lock.json
+            LICENSE
       - name: Upload verified release inputs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -63,12 +69,37 @@ jobs:
           path: release/
           if-no-files-found: error
 
-  publish:
+  provenance:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: candidate
+          directory: release
+          checksums: fitimart-${{ github.ref_name }}-pages.tar.gz.sha256
+          workflow: release.yml
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: release/*
+          create-storage-record: false
+
+  publish:
+    needs: [build, provenance]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      attestations: read
     steps:
       - name: Download same-run release inputs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -84,6 +115,14 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)" = "$SOURCE_SHA"
           cd release
           sha256sum --check --strict "fitimart-${GITHUB_REF_NAME}-pages.tar.gz.sha256"
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: preflight
+          directory: release
+          checksums: fitimart-${{ github.ref_name }}-pages.tar.gz.sha256
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,3 +139,11 @@ jobs:
           esac
           gh release create "$GITHUB_REF_NAME" "release/$archive" "release/$archive.sha256" \
             --verify-tag --generate-notes --title "$title" "${args[@]}"
+      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+        with:
+          phase: published
+          directory: release
+          checksums: fitimart-${{ github.ref_name }}-pages.tar.gz.sha256
+          workflow: release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
