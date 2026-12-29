@@ -1,19 +1,23 @@
-# Preflight HANDOFF — 面向下一轮独立 Agent
+# Fitimart 0.2.0-beta.2 至 RC.1 的测试记录
 
-面向 `v0.2.0-rc.1 — Assurance` → `v0.2.0 Stable — Agora` 的接续。请以 `git rev-parse origin/main` 取权威 SHA（本 PR squash 合并后 main 在下列基线之上前进一个提交）。
+本文记录 beta.2 发布后、准备 RC.1 时的代码基准、测试结果和当时尚未解决的问题。各项状态均以记录时为准。[后续发行记录](https://github.com/styayur/fitimart/releases)
 
-## 1. 当前真实 main SHA
+<a id="1-当前真实-main-sha"></a>
 
-- 起始 main（本轮工作基线）：`63c7d8dead3f8f73c2b291647a30950156ff3c67`（本地=远端，工作树干净）。
+## 1. 测试基准
+
+- 起始 main（测试基准）：`63c7d8dead3f8f73c2b291647a30950156ff3c67`（本地=远端，工作树干净）。
 - `v0.2.0-beta.2` 标签提交：`017c242363dbce3d561cba568057eef51ad45f26`。
 - beta.2 标签→`63c7d8d` 仅 `docs/acceptance/beta.2/RTM.md` 变化（无产品行为差）。
 
-## 2. 当前版本与发行身份
+<a id="2-当前版本与发行身份"></a>
+
+## 2. 当时的版本与发行状态
 
 - 版本：`0.2.0-beta.2`（pkg.json / lock / `lib/version.ts` / CHANGELOG 四处一致）。
 - Release：`v0.2.0-beta.2` 为 **prerelease**，published 2026-12-24T23:57:42Z，资产 pages.tar.gz(+.sha256)。
-- Pages run 51691169002 success；生产 https://styayur.github.io/fitimart/ 内容为 beta.2。
-- 本轮**未**创建 rc.1/Stable 标签，未改 beta.2 标签，未改 Stable Latest。
+- Pages run 51691169002 success；当时的 [Pages 站点](https://styayur.github.io/fitimart/) 展示 beta.2。
+- 当时**未**创建 rc.1/Stable 标签，未改 beta.2 标签，未改 Stable Latest。
 
 ## 3. 本轮修改与修复
 
@@ -23,7 +27,7 @@
 | `tests/feed-parse-limits.test.mjs` | 新增 `bigJson(600)` ceiling/default 下 `totalParsed===600`、`truncated===true` 回归 |
 | `tests/feed-services.test.mjs` | 新增"代理回退 feed = DEGRADED（by design）+ 正常导入"确定性测试 |
 | `tests/wallet-storage.test.mjs` | 新增随机源越界/非有限拒绝、固定源确定性与 draw=0 命中 MIN、近上限断言（E01） |
-| `docs/acceptance/preflight/*` | 本轮预备施工证据包（12 份文档） |
+| `docs/acceptance/preflight/*` | 预发布测试记录（12 份文档） |
 
 未改：产品行为面除 D01 外无其他源码改动；未动 package.json/scripts/CI/依赖；未动任何已发布标签或 Release 资产。
 
@@ -41,7 +45,7 @@
 
 ## 6. 未完成的需求
 
-- C05、R08、R11 的**独立复核**（材料已备，未由施工方判定）。
+- C05、R08、R11 的**独立复核**（材料已备，尚无独立结论）。
 - Q04 真实联网验收的最终关闭（见 §8）。
 - "自定义随机范围" MISSING 的取舍（见 REVIEW-QUEUE P2-1）。
 - 归档"本次缺项不删"、乱序条目、请求取消传播等缺单列确定性测试（PARTIAL）。
@@ -60,12 +64,14 @@
 
 ## 9. 已知产品缺陷
 
-- D01（已修复，回归测试绿）。
+- D01（已修复，回归测试通过）。
 - D03（自定义随机范围 MISSING，属需求缺口，未修复）。
 - D02（live 脚本断言错配，产品侧无缺陷，脚本待后续修订）。
 - 无本轮新引入缺陷；无 console/TODO 残留；lint/type 全清。
 
-## 10. 推荐优先施工顺序（RC.1 — Assurance）
+<a id="10-推荐优先施工顺序rc1--assurance"></a>
+
+## 10. RC.1 前的建议顺序
 
 1. P0 安全复核（尤其 DNS-rebinding 与消毒浏览器验证）→ 决定 RC 是否需收紧 URL/消毒。
 2. Q04 关闭（P1-1）：按建议修订 live 脚本 + 跑一次真实浏览器，绑定 SHA 记录。
@@ -77,26 +83,25 @@
 ## 11. 后续测试运行命令
 
 ```sh
-# 需先注入 fnm（勿 cd 进仓库触发 Node 钩子失败；用 --prefix 或 -C）
-eval "$(fnm env)"
-npm --prefix E:/GitHub/fitimart run verify          # 确定性全链
-npm --prefix E:/GitHub/fitimart run verify:full     # verify + 浏览器（CI 口径）
+# 在对应版本的仓库根目录运行，使用该版本要求的 Node.js。
+npm run verify          # 确定性全链
+npm run verify:full     # verify + 浏览器（CI 口径）
 
 # 浏览器验收（本机 pip 受 PEP668 拦截；CI 固定 1.63.0）
-cd E:/GitHub/fitimart && npm run build
+npm run build
 FITIMART_BROWSER=chromium uv run --with playwright==1.63.0 python -I scripts/check_browser.py
 #   firefox / webkit 各一轮；webkit 须先 python -m playwright install webkit
 uv run --with playwright==1.63.0 python -I scripts/check_a11y.py
 uv run --with playwright==1.63.0 python -I scripts/check_visual.py
 
 # 真实联网（Q04，谨慎、有界）
-npm --prefix E:/GitHub/fitimart run test:live
+npm run test:live
 ```
 
 ## 12. RC 与 Stable 发行前仍需完成的门禁
 
-- G01：所有必需需求达 VERIFIED_EXISTING / IMPLEMENTED_VERIFIED（现仍有 C05/R08/R11/Q04 待复核/复核）。
-- G10：独立复审（外部审核）闭合，不得施工方自宣。
+- G01：所有必需需求达 VERIFIED_EXISTING / IMPLEMENTED_VERIFIED（当时 C05、R08、R11、Q04 仍待复核）。
+- G10 要求独立的外部审核，实施者不能代为确认。
 - Q04：真实联网验收按修订后脚本闭合并绑定 RC SHA。
 - 三引擎离线浏览器验收、a11y、visual、perf 对比在 RC 树上重跑并绑定证据。
 - 发行身份：RC/Stable 走 tag→release 工作流（main 祖先校验），Pages 上线复验；不可变标签、勿改写历史发行。
@@ -104,4 +109,4 @@ npm --prefix E:/GitHub/fitimart run test:live
 
 ## 状态口径提示
 
-本轮为 **ASSURANCE_PREFLIGHT_READY**（见 REPORT.zh-CN.md）：低风险问题已处理、证据已整理、PR 已按规则合并、下一轮可直接开工；但不代表所有产品缺陷已关闭，亦非发行资格认证。
+当时记录的 **ASSURANCE_PREFLIGHT_READY** 表示低风险问题已处理、材料已整理、PR 已合并。仍有缺陷待处理，发行资格尚未确认。详见 [预检报告](REPORT.zh-CN.md)。
