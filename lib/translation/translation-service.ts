@@ -13,6 +13,7 @@ export interface TranslationResult {
   provider: TranslationProviderId;
   cached?: boolean;
   error?: string;
+  retryAt?: number;
 }
 
 export interface TranslationProvider {
@@ -33,6 +34,18 @@ export function normalizeLanguageCode(value: string | undefined): string {
 /** Hard length ceiling: 10 chunks of 450 characters, matching the anonymous daily character quota. */
 export const TRANSLATION_MAX_CHARS = 4_500;
 
+const PAUSE_KEY = "fitimart-mymemory-retry-at";
+const DAY = 86_400_000;
+
+function retryTime(value: string | null, now: number, fallback: number) {
+  const raw = value?.trim() ?? "";
+  const deadline = /^\d+$/.test(raw) ? now + Number(raw) * 1000 : Date.parse(raw);
+  // Cross-origin responses may hide Retry-After from browser scripts.
+  return Number.isSafeInteger(deadline) && deadline >= now && deadline <= 8.64e15
+    ? Math.max(now + 1000, deadline)
+    : now + fallback;
+}
+
 export class MyMemoryTranslationProvider implements TranslationProvider {
   id = "mymemory" as const;
   label = "MyMemory";
@@ -40,6 +53,25 @@ export class MyMemoryTranslationProvider implements TranslationProvider {
   limits = "Anonymous: 5,000 characters/day; no API key; public machine translation";
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
+  private pauseUntil = 0;
+
+  private paused(text: string): TranslationResult | undefined {
+    try {
+      const saved = Number(globalThis.localStorage?.getItem(PAUSE_KEY));
+      if (Number.isSafeInteger(saved) && saved <= 8.64e15) this.pauseUntil = Math.max(this.pauseUntil, saved);
+    } catch { /* Private browsing can deny storage. Keep the in-memory deadline. */ }
+    if (this.pauseUntil > Date.now()) {
+      return { text, translated: false, provider: this.id, retryAt: this.pauseUntil, error: "Translation is temporarily paused." };
+    }
+  }
+
+  private pause(response: Response, text: string, quota: boolean): TranslationResult {
+    this.paused(text);
+    const retryAt = retryTime(response.headers?.get("Retry-After") ?? null, Date.now(), quota ? DAY : 60_000);
+    this.pauseUntil = Math.max(this.pauseUntil, retryAt);
+    try { globalThis.localStorage?.setItem(PAUSE_KEY, String(this.pauseUntil)); } catch { /* Memory fallback. */ }
+    return { text, translated: false, provider: this.id, retryAt: this.pauseUntil, error: "Translation is temporarily paused." };
+  }
 
   constructor(options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {}) {
     this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
@@ -81,6 +113,8 @@ export class MyMemoryTranslationProvider implements TranslationProvider {
     try {
       const translatedChunks: string[] = [];
       for (const text of chunks) {
+        const paused = this.paused(request.text);
+        if (paused) return paused;
         const url = new URL("https://api.mymemory.translated.net/get");
         url.searchParams.set("q", text);
         url.searchParams.set("langpair", `${source}|${target}`);
@@ -89,12 +123,18 @@ export class MyMemoryTranslationProvider implements TranslationProvider {
           credentials: "omit",
           referrerPolicy: "no-referrer",
         });
+        if (response.status === 429 || response.status === 503) {
+          return this.pause(response, request.text, response.status === 429);
+        }
         if (!response.ok) throw new Error(`Translation service returned HTTP ${response.status}.`);
         const payload = await response.json() as {
           responseStatus?: number | string;
           responseDetails?: string;
           responseData?: { translatedText?: string };
         };
+        if (Number(payload.responseStatus) === 429 || Number(payload.responseStatus) === 503) {
+          return this.pause(response, request.text, Number(payload.responseStatus) === 429);
+        }
         const translatedText = payload.responseData?.translatedText?.trim();
         if ((payload.responseStatus !== undefined && Number(payload.responseStatus) !== 200) || !translatedText) {
           throw new Error(payload.responseDetails || "Translation service returned no translation.");
@@ -191,6 +231,7 @@ export class TranslationService {
   private readonly maxConcurrent: number;
   private readonly inFlight = new Map<string, Promise<TranslationResult>>();
   private activeRequests = 0;
+  private readonly recentFailures = new Map<string, number>();
   private readonly waiters: Array<() => void> = [];
 
   constructor(
@@ -223,22 +264,40 @@ export class TranslationService {
     if (cached) {
       return { text: cached, translated: true, provider: provider.id, cached: true };
     }
+    const retryAt = this.recentFailures.get(key);
+    if (retryAt && retryAt > Date.now()) {
+      return { text, translated: false, provider: provider.id, retryAt, error: "Translation failed. Try again shortly." };
+    }
+    this.recentFailures.delete(key);
     await this.acquireSlot();
     try {
       const result = await provider.translate({ text, sourceLanguage: source, targetLanguage: target });
       if (result.translated) await this.cache.set(key, result.text).catch(() => undefined);
+      if (result.error && !result.retryAt && text.length <= TRANSLATION_MAX_CHARS) {
+        return { ...result, retryAt: this.delayRetry(key) };
+      }
       return result;
     } catch (error) {
       return {
         text,
         translated: false,
         provider: provider.id,
+        retryAt: this.delayRetry(key),
         cached: false,
         error: error instanceof Error ? error.message : "Translation failed.",
       };
     } finally {
       this.releaseSlot();
     }
+  }
+
+  private delayRetry(key: string) {
+    const until = Date.now() + 30_000;
+    for (const [id, time] of this.recentFailures) {
+      if (time <= Date.now()) this.recentFailures.delete(id);
+    }
+    this.recentFailures.set(key, until);
+    return until;
   }
 
   private acquireSlot(): Promise<void> {
