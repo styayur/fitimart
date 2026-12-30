@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep originals and cached translations readable during service limits. Show the retry time and resume optional automatic translation after the pause.
+
 ## 0.3.0 — Axiology
 
 - Explore a bilingual storefront, gallery and compact catalog with local illustrated editions, saved layouts, discovery orders and personal collections.

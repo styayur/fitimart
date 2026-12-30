@@ -30,15 +30,22 @@ function TranslationView({
   const [showTranslation, setShowTranslation] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [retryAt, setRetryAt] = useState(0);
+  const resumed = useRef(false);
   const autoTried = useRef<string | null>(null);
   const source = normalizeLanguageCode(sourceLanguage);
   const target = language === "zh" ? "zh-CN" : "en";
   const canTranslate = translationSettings.enabled && translationSettings.provider !== "none" && source !== normalizeLanguageCode(target);
   const translateNow = async (silent: boolean) => {
-    if (translated || loading) return;
+    if (translated || loading || retryAt > Date.now()) return;
+    setError("");
     if (!silent) setLoading(true);
     const result = await translationService.translate(text, source, target);
     if (!silent) setLoading(false);
+    if (result.retryAt) {
+      setRetryAt(result.retryAt);
+      return;
+    }
     if (result.translated) {
       setTranslated(result.text);
       setShowTranslation(true);
@@ -47,6 +54,26 @@ function TranslationView({
       setError(result.error || t("feeds.translationFailed"));
     }
   };
+  useEffect(() => {
+    if (!retryAt) return;
+    // Allow one automatic retry per mounted item. Never poll the provider.
+    let timer: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      const left = retryAt - Date.now();
+      if (left > 0) {
+        timer = setTimeout(wake, Math.min(left, 2_147_483_647));
+        return;
+      }
+      setRetryAt(0);
+      if (translationSettings.showMachineTranslations && canTranslate && !resumed.current) {
+        resumed.current = true;
+        void translateNow(true);
+      }
+    };
+    timer = setTimeout(wake, Math.max(0, Math.min(retryAt - Date.now(), 2_147_483_647)));
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retryAt, translationSettings.showMachineTranslations, canTranslate]);
   const toggle = async () => {
     if (!canTranslate) return;
     if (translated) {
@@ -67,12 +94,15 @@ function TranslationView({
     <div className="translatable-text">
       <Tag className={className}>{showTranslation && translated ? translated : text}</Tag>
       {canTranslate && (
-        <button className="translation-toggle" type="button" onClick={() => void toggle()} disabled={loading}>
+        <button className="translation-toggle" type="button" onClick={() => void toggle()} disabled={loading || !!retryAt}>
           {showTranslation ? <RotateCcw size={12} /> : <Languages size={12} />}
           {loading ? t("feeds.translating") : showTranslation ? t("feeds.showOriginal") : t("feeds.translate", { language: language === "zh" ? "中文" : "English" })}
         </button>
       )}
       {showTranslation && <small className="translation-label">{t("common.translated")}</small>}
+      {!!retryAt && <small className="translation-error" role="status">
+        {t("feeds.translationPaused", { time: new Date(retryAt).toLocaleString(language) })}
+      </small>}
       {error && <small className="translation-error" role="status">{error}</small>}
     </div>
   );

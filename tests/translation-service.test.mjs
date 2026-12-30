@@ -138,3 +138,80 @@ test("ten chunks cannot silently omit the end of a long translation", async () =
   assert.equal(result.translated,true);
   assert.equal(sent.join("").replaceAll(" ",""),text.replaceAll(" ",""));
 });
+
+test("429 pauses queued work, persists only the deadline and still serves cached items", async (t) => {
+  const values = new Map();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+  } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  });
+  let now = Date.parse("2026-12-30T00:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  let calls = 0;
+  const fetchImpl = async () => ++calls === 2
+    ? new Response("", { status: 429, headers: { "Retry-After": "60" } })
+    : Response.json({ responseData: { translatedText: "已翻译" } });
+  const cache = new MemoryTranslationCache();
+  const create = () => new TranslationService(new MyMemoryTranslationProvider({ fetchImpl }), cache, {maxConcurrent: 1});
+  const service = create();
+  await service.translate("from the cache", "en", "zh");
+  const [first, queued] = await Promise.all(["first", "another"].map(x => service.translate(x, "en", "zh")));
+  assert.equal(first.text, "first");
+  assert.equal(first.retryAt, now + 60_000);
+  assert.equal(queued.retryAt, first.retryAt);
+  assert.deepEqual([...values.values()], [String(first.retryAt)]);
+  const reloaded = create();
+  assert.equal((await reloaded.translate("from the cache", "en", "zh")).cached, true);
+  now += 59_999;
+  assert.equal((await reloaded.translate("first", "en", "zh")).translated, false);
+  assert.equal(calls, 2);
+  now++;
+  assert.equal((await reloaded.translate("first", "en", "zh")).translated, true);
+  assert.equal(calls, 3);
+});
+
+test("HTTP dates, hidden headers, payload quotas and unavailable storage preserve the full original", async (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("denied"); } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  });
+  const now = Date.parse("2026-12-30T00:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  for (const [response, delay] of [
+    [new Response("", {status: 503, headers: {"Retry-After": new Date(now + 120_000).toUTCString()}}), 120_000],
+    [Response.json({responseStatus:"429", responseData:{translatedText:"quota"}}), 86_400_000],
+    [new Response("", {status:429}), 86_400_000],
+  ]) {
+    let calls = 0;
+    const provider = new MyMemoryTranslationProvider({ fetchImpl: async () => {
+      if (++calls === 1) return Response.json({ responseData: { translatedText: "partial" } });
+      return response;
+    } });
+    const req = {text:"q".repeat(1000), sourceLanguage:"en", targetLanguage:"zh"};
+    const result = await provider.translate(req);
+    assert.equal(result.text, req.text);
+    assert.equal(result.retryAt, now + delay);
+    assert.equal((await provider.translate(req)).translated, false);
+    assert.equal(calls, 2);
+  }
+});
+
+test("a transient failure is deduplicated without holding unrelated translations", async (t) => {
+  let now = 1000;
+  t.mock.method(Date, "now", () => now);
+  const {provider, stats} = fakeProvider({throwFirst:true});
+  const service = new TranslationService(provider, new MemoryTranslationCache());
+  assert.equal((await service.translate("first", "en", "zh")).translated, false);
+  assert.equal((await service.translate("first", "en", "zh")).retryAt, now + 30_000);
+  assert.equal((await service.translate("second", "en", "zh")).translated, true);
+  assert.equal(stats().calls, 2);
+  now += 30_000;
+  assert.equal((await service.translate("first", "en", "zh")).translated, true);
+});
