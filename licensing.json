@@ -254,16 +254,6 @@
       ]
     },
     {
-      "path": "components/feed/translatable-text.tsx",
-      "blob": "08575c5fc9ccc4420ca75b30f9a2dc79775081e5",
-      "history": [
-        "22779504dba10b9a8351954a2654110b13b09db6",
-        "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
-        "3a196da5390b3511fece1f3aa82bee5a31ba4853",
-        "045fb3c3656c029c695932162f6de493c0359a5e"
-      ]
-    },
-    {
       "path": "components/layout/command-palette.tsx",
       "blob": "12bfb5fd7b2ab4f07b783c539ab82a8ceb752cfa",
       "history": [
@@ -462,6 +452,26 @@
       "history": [
         "3a196da5390b3511fece1f3aa82bee5a31ba4853",
         "c30610be5c696cf9a1b3ea1f156a0a1797318692"
+      ]
+    }
+  ],
+  "historicalGrants": [
+    {
+      "revision": "6fc8a7a49f6d5384538921e93ea63ed5647e15cf",
+      "manifestBlob": "41689be9859eaa0174aad6bc0059227f3614c5ed",
+      "baseline": "cd04ec639620d7d8f75792e46cefa64dc01123df",
+      "spdxExpression": "AGPL-3.0-only OR MPL-2.0",
+      "files": [
+        {
+          "path": "components/feed/translatable-text.tsx",
+          "blob": "08575c5fc9ccc4420ca75b30f9a2dc79775081e5",
+          "history": [
+            "22779504dba10b9a8351954a2654110b13b09db6",
+            "9dc5059bf9a2a57d0192ef5621ebef8b49e1af6a",
+            "3a196da5390b3511fece1f3aa82bee5a31ba4853",
+            "045fb3c3656c029c695932162f6de493c0359a5e"
+          ]
+        }
       ]
     }
   ]

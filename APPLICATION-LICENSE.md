@@ -4,9 +4,13 @@ For the original application code exclusively owned by styayur in the exact file
 
 The list records file histories reviewed at [the source revision](https://github.com/styayur/fitimart/tree/cd04ec639620d7d8f75792e46cefa64dc01123df). The grant applies only to the owner's original contributions. It does not extend to other authors' contributions, third-party material, generated content of uncertain origin or subsequent changes. In particular, it excludes feed materials, translations, generated or unverified changes, reusable UI, third-party names, fonts and data. No rights in user content are claimed.
 
+The [previous list](https://github.com/styayur/fitimart/blob/6fc8a7a49f6d5384538921e93ea63ed5647e15cf/licensing.json) still applies to the [original translation control](https://github.com/styayur/fitimart/blob/6fc8a7a49f6d5384538921e93ea63ed5647e15cf/components/feed/translatable-text.tsx) at blob `08575c5fc9ccc4420ca75b30f9a2dc79775081e5`. Its entry is preserved under `historicalGrants`. The retry controls added in [#81](https://github.com/styayur/fitimart/pull/81) remain under MPL-2.0. The additional option does not extend to the revised file.
+
 The combined distribution retains its existing terms. Check every component, preserve notices and supply the corresponding source when distributing a build. For modified AGPL programs supporting remote interaction, offer their users the corresponding source as required by section 13.
 
 ## 中文说明
+
+原翻译控件的授权对象及贡献记录保存在 `historicalGrants` 中，原有许可继续有效。#81 新增的重试控件沿用 MPL-2.0，修改后的文件不在附加许可范围内。
 
 只覆盖清单内的商城界面。订阅源、译文、待核验的生成内容、通用组件、商标、字体和数据不在范围内。
 
