@@ -21,9 +21,9 @@
     "verify:full": "npm run verify && npm run test:browser"
   },
   "dependencies": {
-    "fast-xml-parser": "^5.12.1",
-    "lucide-react": "^1.90.0",
-    "next": "^16.5.1",
+    "fast-xml-parser": "^5.12.2",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -33,7 +33,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
