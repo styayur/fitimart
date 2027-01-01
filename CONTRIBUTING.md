@@ -21,6 +21,7 @@ npm run typecheck
 npm run lint
 npm run build
 python -m pip install -r scripts/requirements-browser.txt
+python -m playwright install chromium
 python scripts/check_browser.py
 ```
 
