@@ -1,6 +1,6 @@
 # Fitimart v0.2.0 — Agora 正式发行验收
 
-**STABLE_RELEASED** · 2026-12-26 UTC。GitHub [Stable Latest](https://github.com/styayur/fitimart/releases/latest) 指向 [v0.2.0 — Agora](https://github.com/styayur/fitimart/releases/tag/v0.2.0)，非草稿、非预发行。[生产站点](https://styayur.github.io/fitimart/) 已部署并通过发布后真实浏览器验收。许可为 MPL-2.0。
+**STABLE_RELEASED** · 2026-12-26 UTC。[当时的 GitHub Latest 记录](evidence/latest.json) 指向 [v0.2.0 — Agora](https://github.com/styayur/fitimart/releases/tag/v0.2.0)，非草稿、非预发行。[生产站点](https://styayur.github.io/fitimart/) 已部署并通过发布后真实浏览器验收。许可为 MPL-2.0。
 
 ## 版本与发行链
 
@@ -22,13 +22,13 @@
 
 [基线](BASELINE.md) 确认 beta.2 包的 463 个条目包含目录。#67 仅补证据，#68 变更超过 500 项的 JSON Feed 计数逻辑，生产当时仍显示 beta.2。沿用已正确实施的修复，独立补测 RSS、Atom、JSON 的原始总数、字节上限和截断规则。
 
-[31 项需求矩阵](RTM.md) 和 [D01–D18 缺陷登记](DEFECT-REGISTER.md) 分列原验收结果、复现、修正及证据。当前无已确认未关闭的 P0、P1、P2 或 P3 产品缺陷。
+[31 项需求矩阵](RTM.md) 和 [D01–D18 缺陷登记](DEFECT-REGISTER.md) 分列原验收结果、复现、修正及证据。截至此次验收，无已确认未关闭的 P0、P1、P2 或 P3 产品缺陷。
 
 - C05 修复重置时美元与原子单位混用及差额比较，支持自定义整数范围。确定性分位、固定模式、重启与双页初始化已复测。
 - R08 复核默认 200、最高 500、乱序去重、未见优先、取消、分页提示，以及已购条目与收据保留。修复收藏库和快捷搜索的 RSS 详情 404。
 - R11 对 URL、DTD、HTML、损坏备份、代理和翻译隐私做[独立安全复核](SECURITY-REVIEW.md)。未向真实内网或敏感目的地请求。
 - Q04 保留原 READY 失败与 429 记录。新断言核对真实响应、请求路径、内容、状态、购买和缓存。最近一次[七源验收](https://github.com/styayur/fitimart/actions/runs/51905827549) 导入 110 项，四个代理源为 DEGRADED，三个直连源为 READY。断网有缓存为 STALE，无缓存为 BACKOFF。MyMemory 限流后重试成功，详见[联网报告](LIVE-FEEDS.md)。
-- G10 施工自测之外，两位独立 Agent 检查源码、失败样本、回归结果和 Stable 增量。GitHub 检查独立执行。当前规则要求 0 份正式审批，没有冒称其他 GitHub 身份审批。[审计记录](INDEPENDENT-AUDIT.md) 区分各类证据。
+- G10 除开发阶段的自测外，两位独立 Agent 检查源码、失败样本、回归结果和 Stable 增量。GitHub 检查独立执行。当时的分支规则未要求正式审批，独立复核不计入 GitHub 审批。[审计记录](INDEPENDENT-AUDIT.md) 区分各类证据。
 
 ## 实测范围
 

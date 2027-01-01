@@ -19,8 +19,8 @@ Tool: `python scripts/check_perf.py <out-dir> <label>` (run with `uv run --with 
 | First-load CSS (all pages) | 77,981 | 82,486 | +5.8% |
 
 Growth is attributable to the beta.2 feature surface (feed discovery/OPML/bulk UI,
-library workspace, dual browse modes, offline banner). No code-splitting regressions:
-per-page JS stays within ~1.5% of the shared baseline bundle.
+library workspace, dual browse modes, offline banner). The largest increase in first-load JavaScript was on the feeds page (3.0%).
+These totals do not isolate the effect of code splitting.
 
 ## Cold-load timings (median ms, same-session alternating runs)
 
@@ -47,6 +47,7 @@ settlements ≈17 ms, library receipt scan ≈2 ms; scaling assertions pass 100�
 
 ## Verdict
 
-No measurable cold-load regression between beta.1 and beta.2; artifact weight grew
-≤3% per page with the added feature surface. Ledger operations remain single-digit
-milliseconds at 10k entries.
+The five cold-load samples per page showed overlapping load times. First-load
+JavaScript increased by up to 3.0% and CSS grew by 5.8%. At 10,000 entries,
+normalization, export plus import, and the receipt scan each took under 10 ms.
+The 100 sequential settlements took about 17 ms in total.

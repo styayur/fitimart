@@ -1,6 +1,6 @@
 # Preflight C05-EVIDENCE — 随机初始财富复核材料
 
-性质：本文件为**供独立复核的证据包**，不等同 C05 通过验收。C05 最终判定仍需独立 Agent。
+此表记录 beta.2 预检时的证据和待复核项。后续复核发现，初始化会把整美元换算为原子单位，随机重置却漏了这一步。原测试验证了重置记录，无法证明重置金额的单位正确。修复见 [D04](../v0.2.0/DEFECT-REGISTER.md)。
 本轮实跑：`npm test` 83/83、`npm run typecheck` 0、`npm run lint` 0、`npm run verify` exit 0。
 
 ## 1. 源码定位

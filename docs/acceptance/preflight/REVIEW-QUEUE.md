@@ -28,7 +28,7 @@
 | --- | --- | --- | --- | --- |
 | P2-1 | "自定义随机范围" 无实现 | DEFECT D03；`lib/money.ts:9-12` | MISSING | 后续 Agent 决定补齐（模型/校验/UI/迁移）或从需求清单改述移除 |
 | P2-2 | 紧凑列表/一键购买/批量购买/精确复制 的浏览器级验收未复跑 | `marketplace-browser.tsx`、`product-actions.tsx`；check_browser | PRESENT | RC 门禁复跑 test:browser |
-| P2-3 | 键盘/无障碍/移动端 320px 未复跑（含 CI WebKit 版本偏斜风险） | `app/globals.css`、`storefront.css`；check_a11y/check_browser | PRESENT | 用 `playwright==1.63.0` 复跑；见 memory 记录 WebKit 溢出历史 |
+| P2-3 | 键盘/无障碍/移动端 320px 未复跑（含 CI WebKit 版本偏斜风险） | `app/globals.css`、`storefront.css`；check_a11y/check_browser | PRESENT | 用 `playwright==1.63.0` 复跑；见 [beta.2 矩阵的 PR #65 补记](../beta.2/RTM.md) |
 | P2-4 | 视觉基线（11 页×3 视口）未复跑 | `check_visual.py`；beta.2/RTM.md Q05 | PRESENT | RC 若改 UI 须重采 |
 
 ## P3 — 轻微问题

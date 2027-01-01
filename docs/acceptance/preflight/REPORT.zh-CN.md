@@ -1,4 +1,6 @@
-# Fitimart — Assurance Preparation · Preflight 施工报告（zh-CN）
+<a id="fitimart--assurance-preparation--preflight-施工报告zh-cn"></a>
+
+# Fitimart 0.2.0-beta.2 发布后的预检结果
 
 - Repository：https://github.com/styayur/fitimart
 - Baseline：`v0.2.0-beta.2`（标签提交 `017c242`；起始 main `63c7d8d`）
@@ -7,7 +9,7 @@
 
 ## 最终状态：`ASSURANCE_PREFLIGHT_READY`
 
-预备施工完成：低风险问题已处理、必要测试与证据已整理、PR 已按仓库规则合并。下一轮独立 Agent 可直接开始 Assurance。该状态**不代表**所有产品缺陷已关闭，也**不代表**发行资格认证通过。
+预检修复了 JSON Feed 超过 500 条时的计数错误。这一状态仅表示材料已备齐，仍需独立复核。下文保留当时的测试和待办。后续结论见 [Agora 验收报告](../v0.2.0/REPORT.zh-CN.md)。
 
 ## 一、基线结论（Phase A）
 
@@ -43,7 +45,7 @@
 
 ## 六、测试基础设施（Phase F）
 
-- 复跑命令与环境注记（fnm 注入、`uv run --with playwright==1.63.0`、`python -I`、WebKit 版本偏斜）整理于 HANDOFF.md §11。
+- 复跑命令与环境注记（`uv run --with playwright==1.63.0`、`python -I`、WebKit 版本偏斜）整理于 HANDOFF.md §11。
 - 故障注入基础设施已存在（feed 429/500/代理不可用/迁移中断在 check_browser 历史三引擎证据；单测层有 proxy 回退/HTTP 错误/取消测试）。
 - 历史迁移样本：`feed-services.test.mjs:147` legacy Mini Market 迁移真实断言；区分真实/合成样本，未伪造历史数据。
 
@@ -70,6 +72,6 @@
 
 ## 十一、合并与后续（Phase J）
 
-- 本 PR 走特性分支 → CI `verify` 绿 → 按仓库规则合并（触及 `.github/workflows/` 时 auto-merge 机器人可能拒绝代持，由维护者授权 squash；本 PR **不触及工作流文件**，预期走机器人 squash）。
-- 若合并触发 Pages 自动部署：记录实际部署结果，但**不描述为新版本发行**。
+- [预检 PR #68](https://github.com/styayur/fitimart/pull/68) 合并为 `eb337a0`，未修改工作流。
+- [部署记录](../v0.2.0/BASELINE.md)显示 Pages 已部署这一提交，站点仍显示 beta.2。此次部署没有创建新发行。
 - 后续接续见 HANDOFF.md。

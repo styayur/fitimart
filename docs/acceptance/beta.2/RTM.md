@@ -31,7 +31,7 @@
 
 - 预检：远端无同名标签（不可变标签规则无碰撞）；历史 v0.2.0-* 均为附注标签，本次同样以 `git tag -a` 打在 origin/main 顶端 017c242（满足 release.yml 的 main 祖先校验；实测 `git merge-base --is-ancestor` 对 017c242 通过，而 beta.1 标签所指 dddbff2 因 squash 合并历史现已不在 origin/main 祖先链上）；本机 `npm run check:version` 一致、工作树干净。
 - 推送标签触发 "Publish Fitimart release" run 51690007260：build（npm test/typecheck/lint/子路径构建/打包校验和）与 publish（标签 SHA 一致性、`sha256sum --check --strict`、`gh release create --prerelease --generate-notes --verify-tag`）两 job 全绿。
-- 公开产物本机复验：下载 `fitimart-v0.2.0-beta.2-pages.tar.gz`（1,556,335 B）与 `.sha256`，校验 OK；归档含 463 个文件；`settings/index.html` 内嵌 "0.2.0-beta.2" 且资源引用带 `/fitimart/_next/` 子路径前缀（Pages 子路径构建）；Release 为预发行、目标 main、自动生成说明覆盖 #63–#66。
+- 公开产物本机复验：下载 `fitimart-v0.2.0-beta.2-pages.tar.gz`（1,556,335 B）与 `.sha256`，校验 OK；归档含 463 个条目（含目录，[后续核对](../v0.2.0/evidence/beta-archive.json)确认常规文件为 374 个）；`settings/index.html` 内嵌 "0.2.0-beta.2" 且资源引用带 `/fitimart/_next/` 子路径前缀（Pages 子路径构建）；Release 为预发行、目标 main、自动生成说明覆盖 #63–#66。
 
 | ID | 需求 | 基线状态 | 实现位置 | 测试位置 | 验收证据 | 最终状态 |
 |---|---|---|---|---|---|---|
