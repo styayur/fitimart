@@ -11,7 +11,7 @@
   - 当调用方 `maxItems≥500` 时，`truncated` 会被判为 `false`，即"静默丢弃"超出部分而不报截断。
 - 与契约冲突：`docs/RSS.md:36` 声明"每次刷新最多解析 200（上限 500），源超出即标记 truncated"。RSS/Atom 路径行为正确（先解析全量再切片），仅 JSON 路径不一致。
 - 生产可达性：`FeedService.refresh` 不传 `maxItems`（默认 200），故典型刷新仍会报 truncated=true，但 `totalParsed` 仍低估；`lib/feed/discovery.ts:51` 以 `maxItems:3` 调用，同样低估 total。
-- 修复：移除 `parseJsonFeed` 内的 `slice(0, 500)` 预裁，交由 `parseFeed` 统一按 `limit` 计算，使 JSON 与 RSS/Atom 语义一致。6 MiB 响应体上限（parser.ts:251）仍是真正的 DoS 边界，去掉计数预裁不改变内存/工作负载特征（与已验收的 RSS 路径一致）。
+- 修复：移除 `parseJsonFeed` 内的 `slice(0, 500)` 预裁，交由 `parseFeed` 统一按 `limit` 计算，使 JSON 与 RSS/Atom 语义一致。响应体上限仍为 6 MiB（parser.ts:251）。修复后需要处理第 500 条之后的条目，本轮未测量这部分的内存和耗时。
 - 回归测试：`tests/feed-parse-limits.test.mjs` 新增 `bigJson(600)` 在 `maxItems:999`（ceiling）与默认（200）下均断言 `totalParsed===600`、`truncated===true`。
 - 状态：VERIFIED_LOCAL（`npm test` 83/83、`npm run verify` exit 0）。
 

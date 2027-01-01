@@ -22,7 +22,7 @@
 | 数据迁移 | `lib/storage.ts:209,354` | `feed-services.test.mjs:147`、`wallet-storage.test.mjs:87` | VERIFIED_LOCAL | 迁移中断浏览器级依赖历史 | 独立复核 |
 | 备份导入导出 | `lib/storage.ts:336-348,468` | `wallet-storage.test.mjs:41` | VERIFIED_LOCAL | — | — |
 | 静态预览 | `scripts/serve-static.mjs` | `npm run build`→`out/` | VERIFIED_LOCAL（build exit 0） | — | — |
-| 统一验收命令 | `package.json` verify/verify:full | `npm run verify` | VERIFIED_LOCAL（verify exit 0） | test:browser 本机需 uv（环境注记见 HANDOFF §8） | 非仓库缺陷 |
+| 统一验收命令 | `package.json` verify/verify:full | `npm run verify` | VERIFIED_LOCAL（verify exit 0） | test:browser 本机需 uv（运行命令见 [HANDOFF 第 11 节](HANDOFF.md)） | 非仓库缺陷 |
 
 ## RSS
 
@@ -48,7 +48,7 @@
 | 需求 | 源码位置 | 测试位置 | 实际检查结果 | 遗留问题 | 建议后续处理 |
 | --- | --- | --- | --- | --- | --- |
 | 紧凑商品列表 | `components/marketplace/marketplace-browser.tsx`（view=compact） | `check_browser.py`（双模式段） | PRESENT | 本轮未复跑浏览器 | 复跑或独立复核 |
-| 一键购买 | `components/product/product-actions.tsx`（quick-add） | `check_browser.py` | PRESENT | — | 复跑或独立复核 |
+| 一键购买 | `components/product/product-actions.tsx`（quick-add） | `check_browser.py` | PRESENT（原记录） | 当时的按钮只负责加入购物袋 | 独立结算后来才加入，见 [D11](../v0.2.0/DEFECT-REGISTER.md) |
 | 批量购买 | `components/providers/marketplace-provider.tsx` | `check_browser.py` | PRESENT | — | 复跑或独立复核 |
 | 紧凑钱包余额 | `lib/format.ts` `formatCompactMoney` | `money-commerce.test.mjs:149` | VERIFIED_LOCAL | — | — |
 | 精确金额复制 | 钱包卡复制 UI | `check_browser.py` | PRESENT | 无独立单测 | 复跑或独立复核 |

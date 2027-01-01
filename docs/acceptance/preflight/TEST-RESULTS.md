@@ -54,4 +54,4 @@
 | `python scripts/check_perf.py` | 未复跑 | 改动无渲染/产物层面影响；beta.2 基线见 docs/evidence/beta.2-performance.md |
 | `npm run test:live`（真实浏览器） | 未复跑 | 见 LIVE-FEEDS-DIAGNOSTICS.md 的诊断结论（测试设计缺陷，非产品缺陷） |
 
-复跑命令与本机环境注记见 HANDOFF.md §8。运行 `test:browser` 需先 `npm run build` 产出 `out/`，并以 `uv run --with playwright==1.63.0 python scripts/check_browser.py` 启动（本机 pip 受 PEP 668 拦截；CI 固定 playwright==1.63.0，本机默认装最新版存在 WebKit 版本偏斜）。
+复跑命令与环境注记见 [HANDOFF 第 11 节](HANDOFF.md)。运行 `test:browser` 需先 `npm run build` 产出 `out/`，并以 `uv run --with playwright==1.63.0 python scripts/check_browser.py` 启动（本机 pip 受 PEP 668 拦截；CI 固定 playwright==1.63.0，本机默认装最新版存在 WebKit 版本偏斜）。

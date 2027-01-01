@@ -7,13 +7,13 @@
 | 边界 | 位置 | 行为 | 测试 |
 | --- | --- | --- | --- |
 | URL 方案限制 | `lib/feed/url.ts:43-52` `assertSafeFeedUrl` | 仅 http/https，否则 INVALID_URL/BLOCKED_URL | `feed-services.test.mjs:57` |
-| 凭证禁止 | `url.ts:53-55` | 含 username/password/token → BLOCKED_URL | 同上 |
+| 凭证禁止 | `url.ts:53-55` | URL 中含 username 或 password → BLOCKED_URL。查询参数中的令牌不会被这项检查识别，请勿提交带密钥的地址 | 同上 |
 | 私有/内网/回环地址 | `url.ts:17-41,56-68` | localhost/.local/.internal/.home.arpa、私有 IPv4/IPv6、链路本地、端口 0 全阻断 | 同上 |
 | XML DTD/实体拒绝 | `parser.ts:260-262`、`opml.ts:129-131` | 含 `<!doctype`/`<!entity`（CDATA 剥离后）→ 拒绝 | `feed-services.test.mjs:45`（DTD 由 INVALID 覆盖）、OPML 见 `feed-discovery-opml.test.mjs` |
 | XML 良构校验 | `parser.ts:263` `XMLValidator.validate` | 非良构 → INVALID_XML | `feed-services.test.mjs:45` |
 | HTML 消毒 | `sanitize.ts` | DOMParser 删危险元素/属性、渲染为纯文本；SSR 回退保守去标签 | `feed-services.test.mjs:51` |
 | 响应大小上限 | `proxy-service.ts:96-128` `readWithLimit` | 流式 6 MiB 上限，超限 OVERSIZED | `feed-parse-limits` / proxy 断言 |
-| 外部链接安全 | `url.ts:86-97` `safeHttpUrl` | 仅 http/https、去凭证、拒私有主机，否则丢弃 | `feed-services.test.mjs:57` |
+| 外部链接安全 | `url.ts:86-97` `safeHttpUrl` | 仅允许 http/https，含用户名或密码、命中受限主机规则的链接会被丢弃 | `feed-services.test.mjs:57` |
 | OPML 导入 | `opml.ts` | 2 MiB/200 feeds 上限、逐 URL `assertSafeFeedUrl`、无网络解析、去重、拒绝项带原因 | `feed-discovery-opml.test.mjs` |
 | 备份导入 | `storage.ts:336-348,468-485` | `validateState` 校验 schema v2、atomic 金额合法、mode 枚举、字段类型；损坏则保留原数据 | `wallet-storage.test.mjs:41`（export/import 往返） |
 | 公共代理隐私 | `proxy-service.ts:22-49` | 适配器含 `privacyUrl`/`limits`/数据留存说明；仅 https；`credentials:"omit"`、`referrerPolicy:"no-referrer"` | `feed-services.test.mjs:98`（回退链） |

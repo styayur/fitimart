@@ -14,7 +14,7 @@
 
 ## 2. 当时的版本与发行状态
 
-- 版本：`0.2.0-beta.2`（pkg.json / lock / `lib/version.ts` / CHANGELOG 四处一致）。
+- 版本：`0.2.0-beta.2`（package.json / package-lock.json / `lib/version.ts` / CHANGELOG 四处一致）。
 - Release：`v0.2.0-beta.2` 为 **prerelease**，published 2026-12-24T23:57:42Z，资产 pages.tar.gz(+.sha256)。
 - Pages run 51691169002 success；当时的 [Pages 站点](https://styayur.github.io/fitimart/) 展示 beta.2。
 - 当时**未**创建 rc.1/Stable 标签，未改 beta.2 标签，未改 Stable Latest。
@@ -41,7 +41,7 @@
 
 - 本目录：BASELINE / REQUIREMENT-INVENTORY / DEFECT-REGISTER / LIVE-FEEDS-DIAGNOSTICS / C05/R08/R11-EVIDENCE / TEST-RESULTS / PERFORMANCE-BASELINE / REVIEW-QUEUE。
 - 历史原始证据：`docs/evidence/{offline-browser.json,pages-subpath.json,beta.2-performance.md,live-feeds.json,purchase-celebration.png}`；三引擎 report 在 CI 产物 `work/dependency-browser/`。
-- beta.2/RTM.md 的逐项绑定证据仍有效（因 beta.2 后无产品差）。
+- [beta.2 矩阵](../beta.2/RTM.md)适用于第 1 节的起始提交。此后 [#68](https://github.com/styayur/fitimart/pull/68) 修改了第 3 节所述的计数逻辑，验证这一改动应查阅[预检测试结果](TEST-RESULTS.md)。
 
 ## 6. 未完成的需求
 
@@ -58,7 +58,7 @@
 ## 8. Q04 真实诊断结果（要点）
 
 - 当日实测：hnrss/github.blog/daringfireball 上游均**不回 ACAO**；两个公共代理（cors-dev 反射 Origin、cors.tools 回 `*`）均 200 且回有效 `<rss>`。
-- 产品回退链可用：直连被 CORS 阻断后按 direct→cors-dev→cors-tools→缓存恢复。
+- 直连失败后，应用按配置尝试已启用的代理，再尝试缓存。诊断分别探测了 cors.dev 与 cors.tools，后者默认关闭。
 - 真实失败点：`tests/live-feeds.spec.py:54` 断言 READY，而产品对"代理成功且未截断"标 **DEGRADED**（`feed-service.ts:261`）→ **测试设计缺陷，非产品缺陷**。
 - 本轮未删断言、未放宽门禁、未判 PASS。关闭方式与建议见 LIVE-FEEDS-DIAGNOSTICS.md §5。
 
