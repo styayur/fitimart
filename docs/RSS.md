@@ -13,8 +13,8 @@ Fitimart imports public RSS 2.0, Atom, and JSON Feed entries as marketplace item
 ## Subscribe
 
 1. Open **Feeds**.
-2. Enter a public `https://` or `http://` feed URL, or discover feeds from a homepage URL: Fitimart reads `<link rel="alternate">` hints first, then probes common feed paths (bounded to 8 probes, up to 20 on request, at most 3 concurrent requests). Discovered candidates are shown with their detected format before you subscribe; nothing is added without your confirmation.
-3. Or import an **OPML 2.0** file: it is parsed locally, shown as a preview (accepted feeds, duplicates, and rejected entries with reasons), and no network request is made until you confirm the import. Limits: 2 MiB per file, 200 feeds; oversized files are rejected.
+2. Enter a public `https://` or `http://` feed URL. If you only have a homepage URL, choose **Discover feeds**. Fitimart checks up to 8 candidates, at most 3 at a time. It tries `<link rel="alternate">` hints before common feed paths. Review each detected format and choose **Subscribe** for the feeds you want.
+3. To bring in an **OPML 2.0** file, choose **Import OPML**. Review the proposed feeds, skipped duplicates and rejected entries before confirming. Fitimart reads the file locally and makes no feed requests during preview.
 4. Optionally provide a display name, choose a marketplace category, simulated item price, and refresh interval.
 5. Add the feed. Fitimart validates the URL, fetches it, checks the content type/size/time limit, parses it, and imports usable entries.
 6. Open the entry from the feed manager or filter **Market → Source → Subscribed feeds**.
@@ -35,7 +35,7 @@ The parser counts all usable entries within a 6 MiB response. It keeps one entry
 
 Health details show local truncation separately from a publisher's next-page link (JSON Feed `next_url`, Atom or RSS `rel="next"`). Without a link, history coverage is unknown. The app retains previously imported items and never promises to recover content the publisher no longer offers.
 
-Items from different subscriptions that share one normalized original URL (tracking parameters, fragments, and ports stripped) are only *associated* — the UI notes how many other subscribed sources carry the same content, while every item keeps its own publisher record. Association does not merge, delete or reattribute items.
+Fitimart associates items across subscriptions when their original URLs match after normalization. It removes fragments, known tracking parameters and default ports (80 for HTTP and 443 for HTTPS). Non-default ports remain part of the URL. The app shows how many other sources carry the same content and keeps each publisher’s record separate.
 
 ## Refresh policy
 
@@ -65,7 +65,7 @@ Browser-side DNS resolution cannot fully prevent DNS rebinding. Do not subscribe
 ## Content safety
 
 - DTD/entity declarations outside CDATA are rejected, in feeds and in OPML files alike.
-- OPML import enforces the 2 MiB size cap and the 200-feed cap, validates every `xmlUrl` with the same URL safety rules as manual subscription, and rejects (without importing) entries that fail validation or contain duplicates beyond the cap.
+- Fitimart checks each OPML `xmlUrl` against the same rules as a manual subscription. It skips duplicates and lists invalid URLs with reasons. A file larger than 2 MiB or containing more than 200 distinct valid feed URLs is rejected in full. Split it into smaller files and try again.
 - Feed markup is parsed, dangerous elements are removed, and only textual content is rendered.
 - Imported HTML is never injected through `dangerouslySetInnerHTML`.
 - Original item links must resolve to safe public HTTP(S) URLs.
