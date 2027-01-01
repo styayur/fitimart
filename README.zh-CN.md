@@ -4,7 +4,7 @@
 
 在商城、画廊和目录间切换，浏览原创作品与公开订阅，模拟结算后在本地整理收藏。菜单中的**平行市场**支持独立钱包与定价。**实验室**提供可选的选择实验，详见[研究工具包](research/README.md)。
 
-[English](README.md) · [在线演示](https://styayur.github.io/fitimart/) · [路线图](https://github.com/styayur/fitimart/issues/25) · [架构文档](docs/ARCHITECTURE.md)
+[English](README.md) · [在线演示](https://styayur.github.io/fitimart/) · [路线图](https://github.com/styayur/fitimart/issues/25) · [备份与恢复](docs/STORAGE.md)
 
 **Fitimart 仅为模拟。** 它不处理真实资金，不销售真实服务访问权，不创建加密货币，也不授予资产所有权。公共订阅源、CORS 代理和机器翻译均为第三方尽力而为服务，其可用性、限制与隐私政策分别适用。
 
@@ -25,7 +25,8 @@
 - 不接入真实支付、金融账户、资产权益或真实服务权限。
 - 切换显示货币不会兑换余额，也不会虚构汇率。
 - 导入内容的所有权仍归原发布者。模拟通行证不会解锁付费内容或真实服务。
-- 公共代理和 MyMemory 可能依据各自政策接触请求 URL 或提交文本。
+- 刷新时若直连失败，应用可能将订阅地址发给已启用的代理，默认使用 cors.dev。自动刷新也可能触发代理请求，请只订阅公开内容。
+- MyMemory 会收到待翻译的文本。在**设置**中开启自动翻译后，查看条目就可能发送文本，无需再次点击。
 
 ## 本地开发
 
@@ -38,16 +39,17 @@ npm ci
 npm run dev
 ```
 
-完整验证：
+在本地核对版本，运行单元测试，检查类型和代码规范，最后构建项目。
 
 ```powershell
+npm run check:version
 npm test
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-或一次运行全部四项：
+也可以用一条命令完成这五项检查。
 
 ```powershell
 npm run verify
@@ -96,11 +98,11 @@ npm start
 
 - 当前数据保存在 IndexedDB 的 `fitimart.market`，旧键 `fitimart-marketplace-v2` 保留为迁移来源。
 - 旧键 `mini-market-demo-v1` 会被安全读取并迁移，余额、订单、交易、收藏、关注概念、收藏库、自建概念和支持记录不会被重置。
-- 原始订阅响应缓存在 IndexedDB；源码版将订阅和市场数据存入独立的 [IndexedDB 数据库](docs/STORAGE.md)。
+- 订阅和已导入条目保存在市场数据库中。原始响应和译文分别缓存在独立的 IndexedDB 数据库中。
 - URL 检查会阻止凭据、非 HTTP(S) 协议、localhost、私有与内部地址字面量。
 - 导入 HTML 会在渲染前转换为纯文本，绝不注入外部 HTML。
-- 可在 **设置** 中导出/导入数据；JSON 不直接序列化 BigInt。
-- 清除浏览器存储会删除本地体验；本项目没有账户、跨设备同步或后端结算权威。
+- 重置或降级前，请在**设置**中导出备份并妥善保管。备份包含所有平行市场和个人图片，不含已读标记和缓存。单独导出的市场配置无法恢复订单或订阅。
+- 请在独立的浏览器配置中试着恢复备份。清除全部站点数据也可能删除同源的其他应用数据。这里没有账户或跨设备同步功能。
 
 ## 已知限制
 

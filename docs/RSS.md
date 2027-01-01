@@ -17,7 +17,7 @@ Fitimart imports public RSS 2.0, Atom, and JSON Feed entries as marketplace item
 3. Or import an **OPML 2.0** file: it is parsed locally, shown as a preview (accepted feeds, duplicates, and rejected entries with reasons), and no network request is made until you confirm the import. Limits: 2 MiB per file, 200 feeds; oversized files are rejected.
 4. Optionally provide a display name, choose a marketplace category, simulated item price, and refresh interval.
 5. Add the feed. Fitimart validates the URL, fetches it, checks the content type/size/time limit, parses it, and imports usable entries.
-6. Open the entry from the feed manager or filter **Marketplace → Source → Subscribed feeds**.
+6. Open the entry from the feed manager or filter **Market → Source → Subscribed feeds**.
 
 Subscriptions can be exported back to OPML at any time.
 
@@ -35,7 +35,7 @@ The parser counts all usable entries within a 6 MiB response. It keeps one entry
 
 Health details show local truncation separately from a publisher's next-page link (JSON Feed `next_url`, Atom or RSS `rel="next"`). Without a link, history coverage is unknown. The app retains previously imported items and never promises to recover content the publisher no longer offers.
 
-Items from different subscriptions that share one normalized original URL (tracking parameters, fragments, and ports stripped) are only *associated* — the UI notes how many other subscribed sources carry the same content, while every item keeps its own publisher record. Items are never merged, deleted, or re-attributed.
+Items from different subscriptions that share one normalized original URL (tracking parameters, fragments, and ports stripped) are only *associated* — the UI notes how many other subscribed sources carry the same content, while every item keeps its own publisher record. Association does not merge, delete or reattribute items.
 
 ## Refresh policy
 
@@ -69,7 +69,7 @@ Browser-side DNS resolution cannot fully prevent DNS rebinding. Do not subscribe
 - Feed markup is parsed, dangerous elements are removed, and only textual content is rendered.
 - Imported HTML is never injected through `dangerouslySetInnerHTML`.
 - Original item links must resolve to safe public HTTP(S) URLs.
-- External original links open with `rel="noreferrer"` and never carry session data.
+- Original links use `rel="noreferrer"` to suppress the referrer. Your browser may still send cookies for the destination site.
 - All imported content remains untrusted external data.
 
 ## Failure classes

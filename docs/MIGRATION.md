@@ -53,11 +53,11 @@ Wallets created before random initial wealth keep their exact balance and are no
 1. An active IndexedDB revision wins. Otherwise the browser checks the earlier Fitimart key before Mini Market.
 2. A prepared migration is verified in a separate transaction before activation. Original localStorage values stay untouched.
 3. Corrupt input prevents activation. Keep the original profile and restore a verified backup. The app does not silently reset an unreadable wallet.
-4. A confirmed data reset replaces active records and clears derived caches. It preserves migration sources.
+4. A full data reset replaces all worlds and requests deletion of feed and translation caches. Migration sources remain. [World and wallet resets](STORAGE.md) have different scopes.
 
 ## Export and import
 
-Settings provides JSON export and import. This excerpt omits required fields and cannot be imported on its own.
+For recovery, export the full JSON backup in Settings. It includes parked worlds and personal images. A world configuration omits orders and subscriptions. This excerpt omits required fields and cannot be imported on its own.
 
 ```json
 {
