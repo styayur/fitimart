@@ -12,7 +12,7 @@ Fitimart separates interface localization from content translation.
 
 ## Content translation
 
-Content translation is optional and independent of interface translation.
+Content translation is optional and independent of interface translation. The pause deadlines and automatic retry described below were added [after v0.3.0](../CHANGELOG.md).
 
 - Provider interface: `TranslationProvider` in `lib/translation/translation-service.ts`.
 - Current provider: **MyMemory**.
@@ -27,7 +27,7 @@ Content translation is optional and independent of interface translation.
 - Successful translations are cached in IndexedDB and remain available during a pause.
 - HTTP 429 pauses MyMemory requests across items and reloads. The browser stores only the deadline in local storage, using memory if storage is unavailable. It respects a readable Retry-After delay or date. If the header is missing or hidden, it waits a day for quota limits and one minute for HTTP 503. Other transient failures pause the same request for 30 seconds.
 - Manual controls become available when the pause expires. With automatic translation enabled, a displayed item can retry once after the pause. Leaving the page cancels that timer.
-Text is split into at most ten chunks of up to 450 characters. Word boundaries are preferred when the full text still fits.
+- Text is split into at most ten chunks of up to 450 characters. Word boundaries are preferred when the full text still fits.
 - Text longer than 4,500 characters is refused with a clear message instead of being silently truncated.
 - A failure or unsupported pair shows the original text and a non-blocking error.
 - Per-item controls allow switching back to the original.

@@ -84,7 +84,7 @@ Changing the currency code, label, precision, or pattern is display-only. It doe
 
 Legacy numeric Mini Market amounts are converted to six-decimal atomic strings on migration. Existing decimal major-unit values are preserved exactly when representable at six decimals. Wallets migrated from a build without initial-wealth mode keep their exact balance and are normalized to fixed mode, so an upgrade never re-draws or overwrites existing user data.
 
-Export files contain strings only and can be imported again without a BigInt serialization step.
+Exports store monetary amounts as integer strings. Other fields keep their JSON types, including numeric quantities and boolean settings. No BigInt parser is required to read the JSON.
 
 ## Validated behavior
 

@@ -1,8 +1,10 @@
 # Acceptance and release evidence
 
+The results below describe the 2026-11-07 run. For later releases, see the [Agora release checklist](acceptance/v0.2.0/RELEASE-CHECKLIST.md) and [Axiology acceptance criteria](acceptance/v0.3.0/RTM.md).
+
 ## Deterministic automated tests
 
-`npm test` uses local fixtures and does not depend on public services. Current coverage includes:
+`npm test` uses local fixtures and does not depend on public services. That run covered the following cases.
 
 - RSS 2.0 parsing
 - Atom parsing
@@ -85,4 +87,4 @@ The repository workflow runs `npm ci`, dependency audit at high severity, unit t
 - External results are point-in-time observations.
 - No third-party uptime, quota, translation quality, or language coverage is promised.
 - Tests use disposable browser state and do not represent a real financial system.
-- Multi-tab settlement and cross-device synchronization remain out of scope.
+- This run did not cover multi-tab settlement or cross-device sync. Later [storage checks](STORAGE.md) cover competing writes from two tabs.

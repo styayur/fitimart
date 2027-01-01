@@ -4,7 +4,7 @@
 
 Browse illustrated editions and public feeds, simulate checkout and organize purchases locally. Switch between storefront, gallery and compact views. Open **Worlds** from the menu for independent wallets and pricing. **Lab** runs optional choice sessions with the [Research Kit](research/README.md).
 
-[简体中文](README.zh-CN.md) · [Live demo](https://styayur.github.io/fitimart/) · [Roadmap](https://github.com/styayur/fitimart/issues/25) · [Documentation](docs/ARCHITECTURE.md)
+[简体中文](README.zh-CN.md) · [Live demo](https://styayur.github.io/fitimart/) · [Roadmap](https://github.com/styayur/fitimart/issues/25) · [Backups and recovery](docs/STORAGE.md)
 
 **Fitimart is simulation-only.** It does not process real money, sell real provider access, create cryptocurrency, or grant ownership rights. Public feeds, CORS proxies, and machine translation are third-party best-effort services with their own availability, limits, and privacy policies.
 
@@ -25,7 +25,8 @@ A fresh wallet starts with a **random simulated balance between 1,000,000 and 1,
 - No real payment gateway, account, financial instrument, provider entitlement, or conversion rate is involved.
 - Changing the display currency never converts the balance or invents an exchange rate.
 - Feed content remains attributed to its publisher. A simulated pass does not unlock paid content or real services.
-- Public proxy providers and MyMemory may see requested URLs or submitted text under their own policies.
+- Refresh can send the feed URL to an enabled proxy if a direct request fails. The default fallback is cors.dev. This also applies to automatic refresh. Subscribe only to public feeds.
+- MyMemory receives the text you translate. If you turn on automatic translation in **Settings**, displaying an item can send its text without another click.
 
 ## Development
 
@@ -38,16 +39,17 @@ npm ci
 npm run dev
 ```
 
-Run the complete local verification:
+Check the version, run the tests, check types, lint and build locally.
 
 ```sh
+npm run check:version
 npm test
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Or run all four in sequence:
+Run the same five checks in sequence with this command.
 
 ```sh
 npm run verify
@@ -98,11 +100,11 @@ Read [the architecture notes](docs/ARCHITECTURE.md), [RSS guide](docs/RSS.md), [
 
 - Active state uses IndexedDB `fitimart.market`. Earlier `fitimart-marketplace-v2` data remains a migration source.
 - Legacy `mini-market-demo-v1` data is read and migrated without resetting balances, orders, favorites, watched concepts, collections, created concepts, or backings.
-- Raw feed responses are cached in IndexedDB; the source build keeps subscriptions and market data in a separate [IndexedDB database](docs/STORAGE.md).
+- Subscriptions and imported entries belong to the market. Raw responses and translations use separate IndexedDB caches.
 - Feed URL validation blocks credentials, non-HTTP(S) schemes, localhost, private, and internal address literals.
 - Feed HTML is reduced to sanitized plain text before rendering. The app never injects imported HTML.
-- Export/import is available in **Settings**. JSON never contains raw BigInt values.
-- Clearing browser storage removes the local experience. There is no account, cross-device sync, or backend authority.
+- Before a reset or downgrade, export a private backup in **Settings**. It includes all worlds and personal images but omits read markers and caches. A world configuration alone cannot restore orders or subscriptions.
+- Test the backup in a separate browser profile. Clearing all site data can also erase other apps on the same origin. There is no account or cross-device sync.
 
 ## Known limitations
 

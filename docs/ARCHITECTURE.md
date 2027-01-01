@@ -66,18 +66,18 @@ Raw feed responses and translation cache entries live in IndexedDB. The market d
 ## Purchase transaction
 
 1. Buy now asks for explicit simulation consent and settles one unowned item outside the bag. The checkout button is disabled until the simulation notice is accepted and the exact atomic total is covered.
-2. `settleOrder` recomputes the total from catalog prices and quantities.
-3. A synchronous provider lock rejects an overlapping settlement attempt.
-4. The provider commits the new wallet, order, transactions, library, and empty bag in one read/write transaction after checking the current revision.
-5. Only a successful result renders the coin animation and balance animation.
+2. The provider takes a synchronous lock and rejects overlapping attempts in this tab.
+3. `settleOrder` recomputes the total from catalog prices and quantities.
+4. After checking the revision, the provider commits the wallet, order, transactions, library and bag together. Bag checkout empties the bag. **Buy now** preserves its items and quantities.
+5. A successful bag checkout can trigger a coin celebration if animations are enabled.
 6. Receipt download uses the order snapshot and exact atomic values.
 
 The settlement lock is scoped to one browser tab. Cross-tab state synchronization uses BroadcastChannel where available to detect when another tab has changed the market revision; the stale tab is notified and can reload before retrying. This is not a distributed transaction authority.
 
 ## Feed refresh policy
 
-- Manual refresh is always available.
-- Due feeds are checked at most two at a time while an app tab is visible.
+- Manual refresh bypasses the retry delay. Reconnect first if offline and let any refresh of the same subscription finish.
+- A visible, online tab checks up to two due feeds per pass, one after the other.
 - The browser checks every minute; a feed's configured interval is at least 15 minutes.
 - No refresh runs while the browser is closed.
 - Each refresh imports up to 200 distinct items by default (ceiling 500). Health details separate local limits from publisher pagination.
@@ -91,5 +91,5 @@ The settlement lock is scoped to one browser tab. Cross-tab state synchronizatio
 - Feed XML rejects DTD/entity declarations outside CDATA.
 - Imported HTML is reduced to sanitized text and never inserted through `dangerouslySetInnerHTML`.
 - Item links are limited to safe HTTP(S) URLs.
-- Proxies and translation receive only public content explicitly submitted by the user.
+- Automatic refresh can send feed URLs to enabled proxies. If automatic translation is enabled, displaying an item can send text to MyMemory. Use public sources only.
 - The simulation never requests API keys or sends authorization headers.
